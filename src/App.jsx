@@ -8,7 +8,7 @@ const PreEventService = lazy(() => import("./components/PreEventService"));
 const ProcessingStatusService = lazy(() => import("./components/ProcessingStatusService"));
 const VideoLibrary = lazy(() => import("./components/VideoLibrary"));
 
-// Loading component
+// Minimal loading component
 const LoadingFallback = () => (
   <div className="flex items-center justify-center min-h-[400px]">
     <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cyan-500"></div>
@@ -103,10 +103,8 @@ function App() {
         />
       </Suspense>
 
-      {/* Optimized animated background orbs - use will-change for GPU acceleration */}
-      <div className="fixed top-0 left-1/4 w-96 h-96 bg-blue-500/20 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob will-change-transform" />
-      <div className="fixed top-0 right-1/4 w-96 h-96 bg-purple-500/20 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob animation-delay-2000 will-change-transform" />
-      <div className="fixed bottom-0 left-1/3 w-96 h-96 bg-cyan-500/20 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob animation-delay-4000 will-change-transform" />
+      {/* Simplified background - removed expensive blur animations */}
+      <div className="fixed inset-0 bg-gradient-to-br from-slate-900 via-blue-900 to-slate-900 pointer-events-none" />
 
       {/* Header */}
       <header className="relative z-10 border-b border-white/10 bg-slate-900/50 backdrop-blur-sm">
@@ -115,7 +113,7 @@ function App() {
             {/* Menu Toggle Button */}
             <button
               onClick={openSidebar}
-              className="p-2.5 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 rounded-lg transition-all duration-300 hover:scale-105 shadow-lg"
+              className="p-2.5 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 rounded-lg transition-colors shadow-lg"
               title="Open Services Menu"
               aria-label="Open Services Menu"
             >
@@ -134,7 +132,7 @@ function App() {
             </div>
           </div>
           <div className="flex items-center gap-2 text-xs text-slate-400">
-            <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+            <div className="w-2 h-2 bg-green-500 rounded-full"></div>
             <span>System Online</span>
           </div>
         </div>

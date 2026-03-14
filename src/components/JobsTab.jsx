@@ -20,8 +20,7 @@ const JobsTab = memo(({ jobs, onJobUpdate }) => {
     return jobs.filter(
       (job) =>
         job.status !== "PROCESSED" &&
-        job.status !== "FAILED" &&
-        job.status !== "COMPLETED"
+        job.status !== "FAILED"
     );
   }, [jobs]);
 
@@ -73,13 +72,13 @@ const JobsTab = memo(({ jobs, onJobUpdate }) => {
   const getStatusIcon = useCallback((status) => {
     switch (status) {
       case "PROCESSED":
-      case "COMPLETED":
         return <CheckCircle className="w-5 h-5 text-green-400" />;
       case "FAILED":
         return <XCircle className="w-5 h-5 text-red-400" />;
       case "PROCESSING":
-      case "PENDING":
         return <Loader2 className="w-5 h-5 text-yellow-400 animate-spin" />;
+      case "PENDING":
+        return <Clock className="w-5 h-5 text-blue-400" />;
       default:
         return <AlertCircle className="w-5 h-5 text-slate-400" />;
     }
@@ -88,13 +87,13 @@ const JobsTab = memo(({ jobs, onJobUpdate }) => {
   const getStatusColor = useCallback((status) => {
     switch (status) {
       case "PROCESSED":
-      case "COMPLETED":
         return "text-green-400 bg-green-400/10 border-green-400/30";
       case "FAILED":
         return "text-red-400 bg-red-400/10 border-red-400/30";
       case "PROCESSING":
-      case "PENDING":
         return "text-yellow-400 bg-yellow-400/10 border-yellow-400/30";
+      case "PENDING":
+        return "text-blue-400 bg-blue-400/10 border-blue-400/30";
       default:
         return "text-slate-400 bg-slate-400/10 border-slate-400/30";
     }
@@ -168,8 +167,7 @@ const JobsTab = memo(({ jobs, onJobUpdate }) => {
 const JobCard = memo(({ job, getStatusIcon, getStatusColor, formatTimestamp }) => {
   const isProcessing = 
     job.status !== "PROCESSED" &&
-    job.status !== "FAILED" &&
-    job.status !== "COMPLETED";
+    job.status !== "FAILED";
 
   return (
     <div className="glass-card p-6 hover:border-cyan-500/30 transition-colors">

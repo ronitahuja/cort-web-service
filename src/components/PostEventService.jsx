@@ -414,18 +414,19 @@ const PostEventService = memo(({ onJobCreated }) => {
                 Status:{" "}
                 <span
                   className={`font-semibold ${
-                    jobStatus === "COMPLETED" || jobStatus === "PROCESSED"
+                    jobStatus === "PROCESSED"
                       ? "text-green-400"
                       : jobStatus === "FAILED"
                         ? "text-red-400"
-                        : "text-yellow-400"
+                        : jobStatus === "PROCESSING"
+                          ? "text-yellow-400"
+                          : "text-blue-400"
                   }`}
                 >
                   {jobStatus}
                 </span>
               </p>
-              {jobStatus !== "COMPLETED" &&
-                jobStatus !== "PROCESSED" &&
+              {jobStatus !== "PROCESSED" &&
                 jobStatus !== "FAILED" && (
                   <div className="flex items-center gap-2 text-slate-400">
                     <Activity className="w-4 h-4 animate-pulse" />

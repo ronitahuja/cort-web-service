@@ -7,13 +7,6 @@ export default defineConfig({
     react({
       // Enable React Fast Refresh
       fastRefresh: true,
-      // Optimize dependencies
-      babel: {
-        plugins: [
-          // Remove console logs in production
-          ['transform-remove-console', { exclude: ['error', 'warn'] }]
-        ]
-      }
     })
   ],
   build: {
@@ -23,29 +16,47 @@ export default defineConfig({
       compress: {
         drop_console: true,
         drop_debugger: true,
-        pure_funcs: ['console.log', 'console.info', 'console.debug']
-      }
+        pure_funcs: ['console.log', 'console.info', 'console.debug'],
+        passes: 2
+      },
+      mangle: true
     },
     // Optimize chunk size
     rollupOptions: {
       output: {
-        manualChunks: {
-          'react-vendor': ['react', 'react-dom'],
-          'icons': ['lucide-react'],
-          'api': ['axios']
+        manualChunks(id) {
+          // Split vendor chunks
+          if (id.includes('node_modules')) {
+            if (id.includes('react') || id.includes('react-dom')) {
+              return 'react-vendor';
+            }
+            if (id.includes('lucide-react')) {
+              return 'icons';
+            }
+            if (id.includes('axios')) {
+              return 'api';
+            }
+            return 'vendor';
+          }
         }
       }
     },
-    // Enable source maps only in dev
+    // Disable source maps
     sourcemap: false,
     // Chunk size warnings
     chunkSizeWarningLimit: 1000,
-    // Target modern browsers for smaller bundles
-    target: 'esnext'
+    // Target modern browsers
+    target: 'esnext',
+    // Reduce CSS code splitting
+    cssCodeSplit: true,
+    // Aggressive minification
+    assetsInlineLimit: 4096,
+    reportCompressedSize: false
   },
   // Optimize dependencies
   optimizeDeps: {
-    include: ['react', 'react-dom', 'axios', 'lucide-react']
+    include: ['react', 'react-dom', 'axios', 'lucide-react'],
+    exclude: []
   },
   server: {
     // Enable compression

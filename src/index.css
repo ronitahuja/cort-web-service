@@ -53,6 +53,15 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
+  
+  /* Force GPU acceleration for transforms */
+  .glass-card,
+  button,
+  [class*="animate"] {
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    perspective: 1000px;
+  }
 
   /* Reduce motion for users who prefer it */
   @media (prefers-reduced-motion: reduce) {

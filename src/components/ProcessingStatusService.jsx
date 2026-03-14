@@ -21,8 +21,7 @@ const ProcessingStatusService = memo(({ videos, onJobUpdate }) => {
     return videos.filter(
       (video) =>
         video.status !== "PROCESSED" &&
-        video.status !== "FAILED" &&
-        video.status !== "COMPLETED"
+        video.status !== "FAILED"
     );
   }, [videos]);
 
@@ -75,13 +74,13 @@ const ProcessingStatusService = memo(({ videos, onJobUpdate }) => {
   const getStatusIcon = useCallback((status) => {
     switch (status) {
       case "PROCESSED":
-      case "COMPLETED":
         return <CheckCircle className="w-5 h-5 text-green-400" />;
       case "FAILED":
         return <XCircle className="w-5 h-5 text-red-400" />;
       case "PROCESSING":
-      case "PENDING":
         return <Loader2 className="w-5 h-5 text-yellow-400 animate-spin" />;
+      case "PENDING":
+        return <Clock className="w-5 h-5 text-blue-400" />;
       default:
         return <AlertCircle className="w-5 h-5 text-slate-400" />;
     }
@@ -90,13 +89,13 @@ const ProcessingStatusService = memo(({ videos, onJobUpdate }) => {
   const getStatusColor = useCallback((status) => {
     switch (status) {
       case "PROCESSED":
-      case "COMPLETED":
         return "text-green-400 bg-green-400/10 border-green-400/30";
       case "FAILED":
         return "text-red-400 bg-red-400/10 border-red-400/30";
       case "PROCESSING":
-      case "PENDING":
         return "text-yellow-400 bg-yellow-400/10 border-yellow-400/30";
+      case "PENDING":
+        return "text-blue-400 bg-blue-400/10 border-blue-400/30";
       default:
         return "text-slate-400 bg-slate-400/10 border-slate-400/30";
     }
@@ -171,9 +170,9 @@ const ProcessingStatusService = memo(({ videos, onJobUpdate }) => {
                 <CheckCircle className="w-5 h-5 text-green-400" />
               </div>
               <div>
-                <p className="text-sm text-slate-400">Completed</p>
+                <p className="text-sm text-slate-400">Processed</p>
                 <p className="text-2xl font-bold text-white">
-                  {videos.filter(v => v.status === "PROCESSED" || v.status === "COMPLETED").length}
+                  {videos.filter(v => v.status === "PROCESSED").length}
                 </p>
               </div>
             </div>
@@ -229,8 +228,7 @@ const ProcessingStatusService = memo(({ videos, onJobUpdate }) => {
 const VideoStatusCard = memo(({ video, getStatusIcon, getStatusColor, formatTimestamp }) => {
   const isProcessing = 
     video.status !== "PROCESSED" &&
-    video.status !== "FAILED" &&
-    video.status !== "COMPLETED";
+    video.status !== "FAILED";
 
   return (
     <div className="glass-card p-6 hover:border-cyan-500/30 transition-colors">
