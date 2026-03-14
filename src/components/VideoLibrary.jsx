@@ -1,9 +1,52 @@
-import { useState, useCallback, memo, useMemo } from "react";
-import { Film, Trash2, Search, Calendar, Video, AlertCircle } from "lucide-react";
+import { useState, useCallback, memo, useMemo, useEffect } from "react";
+import { Film, Trash2, Search, Calendar, Video, AlertCircle, RefreshCw } from "lucide-react";
+import { apiService } from "../services/api";
 
-const VideoLibrary = memo(({ videos, onDeleteVideo }) => {
+const VideoLibrary = memo(() => {
+  const [videos, setVideos] = useState([]);
+  const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [deleteConfirm, setDeleteConfirm] = useState(null);
+
+  // Fetch videos from backend when component mounts
+  useEffect(() => {
+    const fetchVideos = async () => {
+      setLoading(true);
+      try {
+        const response = await apiService.getUserVideos({
+          // Payload structure will be defined by backend
+          // user_id: "...",
+          // camera_id: "...",
+          // limit: 100,
+        });
+
+        if (response.success && response.data?.videos) {
+          setVideos(response.data.videos);
+        }
+      } catch (error) {
+        console.error("Failed to fetch videos:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchVideos();
+  }, []); // Only fetch once on mount
+
+  // Manual refresh function
+  const handleRefresh = useCallback(async () => {
+    setLoading(true);
+    try {
+      const response = await apiService.getUserVideos({});
+      if (response.success && response.data?.videos) {
+        setVideos(response.data.videos);
+      }
+    } catch (error) {
+      console.error("Failed to refresh videos:", error);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   // Memoize filtered videos
   const filteredVideos = useMemo(() => {
@@ -23,11 +66,15 @@ const VideoLibrary = memo(({ videos, onDeleteVideo }) => {
   }, []);
 
   const confirmDelete = useCallback(() => {
-    if (deleteConfirm && onDeleteVideo) {
-      onDeleteVideo(deleteConfirm);
+    if (deleteConfirm) {
+      // TODO: Call backend API to delete video
+      // await apiService.deleteVideo(deleteConfirm);
+      
+      // Remove from local state
+      setVideos(prevVideos => prevVideos.filter(v => v.jobId !== deleteConfirm));
     }
     setDeleteConfirm(null);
-  }, [deleteConfirm, onDeleteVideo]);
+  }, [deleteConfirm]);
 
   const cancelDelete = useCallback(() => {
     setDeleteConfirm(null);
@@ -52,11 +99,24 @@ const VideoLibrary = memo(({ videos, onDeleteVideo }) => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div>
-        <h2 className="text-2xl font-bold text-white mb-2">Video Library</h2>
-        <p className="text-slate-400">
-          View and manage all uploaded videos
-        </p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold text-white mb-2">Video Library</h2>
+          <p className="text-slate-400">
+            View and manage all uploaded videos
+          </p>
+        </div>
+        <button
+          onClick={handleRefresh}
+          disabled={loading}
+          className="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg transition-colors disabled:opacity-50"
+          aria-label="Refresh videos"
+        >
+          <RefreshCw
+            className={`w-4 h-4 ${loading ? "animate-spin" : ""}`}
+          />
+          Refresh
+        </button>
       </div>
 
       {/* Search Bar */}

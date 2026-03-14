@@ -12,9 +12,36 @@ import {
 } from "lucide-react";
 import { apiService } from "../services/api";
 
-const ProcessingStatusService = memo(({ videos, onJobUpdate }) => {
+const ProcessingStatusService = memo(() => {
+  const [videos, setVideos] = useState([]);
+  const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [pollingJobs, setPollingJobs] = useState(new Set());
+
+  // Fetch jobs from backend when component mounts
+  useEffect(() => {
+    const fetchJobs = async () => {
+      setLoading(true);
+      try {
+        const response = await apiService.getUserJobs({
+          // Payload structure will be defined by backend
+          // user_id: "...",
+          // status: "PROCESSING", // optionally filter
+          // limit: 100,
+        });
+
+        if (response.success && response.data?.jobs) {
+          setVideos(response.data.jobs);
+        }
+      } catch (error) {
+        console.error("Failed to fetch jobs:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchJobs();
+  }, []); // Only fetch once on mount
 
   // Memoize processing videos (videos that are not in final state)
   const processingVideos = useMemo(() => {
@@ -36,8 +63,18 @@ const ProcessingStatusService = memo(({ videos, onJobUpdate }) => {
           setPollingJobs((prev) => new Set(prev).add(video.jobId));
           try {
             const response = await apiService.getJobStatus(video.jobId);
-            if (response.success && onJobUpdate) {
-              onJobUpdate(video.jobId, response.data.job_status);
+            if (response.success) {
+              const newStatus = response.data.job_status;
+              const updatedAt = new Date().toISOString();
+              
+              // Update status in local state
+              setVideos(prevVideos =>
+                prevVideos.map((v) =>
+                  v.jobId === video.jobId
+                    ? { ...v, status: newStatus, updatedAt }
+                    : v
+                )
+              );
             }
           } finally {
             setPollingJobs((prev) => {
@@ -51,7 +88,7 @@ const ProcessingStatusService = memo(({ videos, onJobUpdate }) => {
     }, 5000); // Poll every 5 seconds
 
     return () => clearInterval(pollInterval);
-  }, [processingVideos, onJobUpdate, pollingJobs]);
+  }, [processingVideos, pollingJobs]);
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -59,8 +96,18 @@ const ProcessingStatusService = memo(({ videos, onJobUpdate }) => {
     const refreshPromises = processingVideos.map(async (video) => {
       try {
         const response = await apiService.getJobStatus(video.jobId);
-        if (response.success && onJobUpdate) {
-          onJobUpdate(video.jobId, response.data.job_status);
+        if (response.success) {
+          const newStatus = response.data.job_status;
+          const updatedAt = new Date().toISOString();
+          
+          // Update status in local state
+          setVideos(prevVideos =>
+            prevVideos.map((v) =>
+              v.jobId === video.jobId
+                ? { ...v, status: newStatus, updatedAt }
+                : v
+            )
+          );
         }
       } catch {
         // Silently fail for individual video refresh
@@ -69,7 +116,7 @@ const ProcessingStatusService = memo(({ videos, onJobUpdate }) => {
     
     await Promise.all(refreshPromises);
     setTimeout(() => setRefreshing(false), 500);
-  }, [processingVideos, onJobUpdate]);
+  }, [processingVideos]);
 
   const getStatusIcon = useCallback((status) => {
     switch (status) {
@@ -111,6 +158,14 @@ const ProcessingStatusService = memo(({ videos, onJobUpdate }) => {
       minute: "2-digit",
     });
   }, []);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cyan-500"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { apiService } from "../services/api";
 
-const PostEventService = memo(({ onJobCreated }) => {
+const PostEventService = memo(() => {
   const [activeTab, setActiveTab] = useState("image");
   const [selectedFile, setSelectedFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
@@ -94,10 +94,6 @@ const PostEventService = memo(({ onJobCreated }) => {
         const status = statusResponse.data.job_status;
         setJobStatus(status);
 
-        if (onJobCreated) {
-          onJobCreated(jobId, status);
-        }
-
         if (status === "PROCESSED") {
           setResult({
             status: "success",
@@ -120,7 +116,7 @@ const PostEventService = memo(({ onJobCreated }) => {
     };
 
     poll();
-  }, [onJobCreated]);
+  }, []);
 
   const handleUpload = useCallback(async () => {
     if (!selectedFile) {
@@ -197,10 +193,6 @@ const PostEventService = memo(({ onJobCreated }) => {
           setJobStatus(status);
           setUploadProgress(`Processing video... (Job ID: ${job_id})`);
 
-          if (onJobCreated) {
-            onJobCreated(job_id, status, selectedFile.name, cameraId);
-          }
-
           pollJobStatus(job_id);
         } else {
           setError(processResponse.error);
@@ -211,7 +203,7 @@ const PostEventService = memo(({ onJobCreated }) => {
       setError("An unexpected error occurred");
       setLoading(false);
     }
-  }, [selectedFile, activeTab, userId, cameraId, onJobCreated, pollJobStatus]);
+  }, [selectedFile, activeTab, userId, cameraId, pollJobStatus]);
 
   const switchToImage = useCallback(() => {
     setActiveTab("image");

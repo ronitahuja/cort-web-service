@@ -127,6 +127,53 @@ export const apiService = {
       };
     }
   },
+
+  // Get user videos
+  async getUserVideos(payload) {
+    // Payload structure (to be defined by backend):
+    // {
+    //   user_id: string (optional),
+    //   camera_id: string (optional),
+    //   limit: number (optional),
+    //   offset: number (optional)
+    // }
+    try {
+      const response = await api.post(API_ENDPOINTS.GET_USER_VIDEOS, payload || {});
+      return {
+        success: true,
+        data: response.data,
+      };
+    } catch (error) {
+      return {
+        success: false,
+        error: error.response?.data?.message || "Failed to fetch user videos",
+      };
+    }
+  },
+
+  // Get user jobs (processing status)
+  async getUserJobs(payload) {
+    // Payload structure (to be defined by backend):
+    // {
+    //   user_id: string (optional),
+    //   camera_id: string (optional),
+    //   status: string (optional) - e.g., "PENDING", "PROCESSING", "PROCESSED", "FAILED"
+    //   limit: number (optional),
+    //   offset: number (optional)
+    // }
+    try {
+      const response = await api.post(API_ENDPOINTS.GET_USER_JOBS, payload || {});
+      return {
+        success: true,
+        data: response.data,
+      };
+    } catch (error) {
+      return {
+        success: false,
+        error: error.response?.data?.message || "Failed to fetch user jobs",
+      };
+    }
+  },
 };
 
 // Clear cache on tab visibility change (when user returns to tab)

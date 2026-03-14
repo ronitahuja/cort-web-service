@@ -20,56 +20,8 @@ function App() {
   const [currentService, setCurrentService] = useState("post-event");
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
-  // Processing videos tracking (jobs)
-  const [processingVideos, setProcessingVideos] = useState([]);
-  const [videos, setVideos] = useState([]);
-
   const handleServiceSelect = useCallback((serviceId) => {
     setCurrentService(serviceId);
-  }, []);
-
-  const handleJobCreated = useCallback((jobId, status, fileName, cameraId) => {
-    const timestamp = new Date().toISOString();
-    const newVideo = {
-      jobId,
-      fileName,
-      cameraId,
-      status,
-      timestamp,
-    };
-    
-    // Add to processing videos for status tracking
-    setProcessingVideos((prevVideos) => [newVideo, ...prevVideos]);
-
-    // Also add to videos library
-    setVideos((prevVideos) => [newVideo, ...prevVideos]);
-  }, []);
-
-  const handleJobUpdate = useCallback((jobId, newStatus) => {
-    const updatedAt = new Date().toISOString();
-    
-    // Update in processing videos
-    setProcessingVideos((prevVideos) =>
-      prevVideos.map((video) =>
-        video.jobId === jobId
-          ? { ...video, status: newStatus, updatedAt }
-          : video
-      )
-    );
-
-    // Also update in videos library
-    setVideos((prevVideos) =>
-      prevVideos.map((video) =>
-        video.jobId === jobId
-          ? { ...video, status: newStatus, updatedAt }
-          : video
-      )
-    );
-  }, []);
-
-  const handleDeleteVideo = useCallback((videoId) => {
-    setVideos((prevVideos) => prevVideos.filter((video) => video.jobId !== videoId));
-    setProcessingVideos((prevVideos) => prevVideos.filter((video) => video.jobId !== videoId));
   }, []);
 
   const closeSidebar = useCallback(() => setIsSidebarOpen(false), []);
@@ -79,17 +31,17 @@ function App() {
   const renderContent = useMemo(() => {
     switch (currentService) {
       case "post-event":
-        return <PostEventService onJobCreated={handleJobCreated} />;
+        return <PostEventService />;
       case "pre-event":
         return <PreEventService />;
       case "video-library":
-        return <VideoLibrary videos={videos} onDeleteVideo={handleDeleteVideo} />;
+        return <VideoLibrary />;
       case "processing-status":
-        return <ProcessingStatusService videos={processingVideos} onJobUpdate={handleJobUpdate} />;
+        return <ProcessingStatusService />;
       default:
-        return <PostEventService onJobCreated={handleJobCreated} />;
+        return <PostEventService />;
     }
-  }, [currentService, processingVideos, videos, handleJobCreated, handleJobUpdate, handleDeleteVideo]);
+  }, [currentService]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-slate-900">
