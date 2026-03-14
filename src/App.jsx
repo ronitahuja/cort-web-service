@@ -6,7 +6,6 @@ import {
   CheckCircle,
   XCircle,
   Loader2,
-  AlertCircle,
   FileImage,
   Film,
   Clock,
@@ -555,22 +554,6 @@ function App() {
               )}
             </div>
           )}
-
-          {/* API Info */}
-          <div className="mt-8 pt-6 border-t border-slate-800">
-            <div className="flex items-start gap-3">
-              <AlertCircle className="w-5 h-5 text-cyan-400 flex-shrink-0 mt-0.5" />
-              <div className="text-sm text-slate-400 space-y-1">
-                <p className="font-semibold text-slate-300">API Workflow:</p>
-                <p>1. Request presigned URL from backend</p>
-                <p>2. Upload file directly to S3 storage</p>
-                <p>3. Trigger {activeTab} processing on backend</p>
-                {activeTab === "video" && (
-                  <p>4. Poll job status until completion</p>
-                )}
-              </div>
-            </div>
-          </div>
         </div>
 
         {/* Footer Info */}
