@@ -575,7 +575,7 @@ function App() {
 
         {/* Footer Info */}
         <div className="mt-8 text-center text-sm text-slate-500">
-          <p>CORT-ai Web Service • Secure File Processing</p>
+          <p>CORT-ai • Find what matters. Instantly!</p>
         </div>
       </main>
     </div>
