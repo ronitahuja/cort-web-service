@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState } from "react";
 import {
   Upload,
   Image as ImageIcon,
@@ -10,18 +10,16 @@ import {
   FileImage,
   Film,
   Clock,
-  Database,
   Activity,
-} from 'lucide-react';
-import { apiService } from './services/api';
-import './App.css';
+} from "lucide-react";
+import { apiService } from "./services/api";
 
 function App() {
-  const [activeTab, setActiveTab] = useState('image');
+  const [activeTab, setActiveTab] = useState("image");
   const [selectedFile, setSelectedFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
-  const [userId, setUserId] = useState('');
-  const [cameraId, setCameraId] = useState('');
+  const [userId, setUserId] = useState("");
+  const [cameraId, setCameraId] = useState("");
   const [loading, setLoading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(null);
   const [result, setResult] = useState(null);
@@ -46,15 +44,15 @@ function App() {
     if (!file) return;
 
     // Validate file type
-    const isImage = file.type.startsWith('image/');
-    const isVideo = file.type.startsWith('video/');
+    const isImage = file.type.startsWith("image/");
+    const isVideo = file.type.startsWith("video/");
 
-    if (activeTab === 'image' && !isImage) {
-      setError('Please select an image file');
+    if (activeTab === "image" && !isImage) {
+      setError("Please select an image file");
       return;
     }
-    if (activeTab === 'video' && !isVideo) {
-      setError('Please select a video file');
+    if (activeTab === "video" && !isVideo) {
+      setError("Please select a video file");
       return;
     }
 
@@ -74,7 +72,7 @@ function App() {
   const handleDrop = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    
+
     const file = e.dataTransfer.files[0];
     if (file) {
       const event = { target: { files: [file] } };
@@ -94,27 +92,27 @@ function App() {
 
     const poll = async () => {
       if (attempts >= maxAttempts) {
-        setError('Processing timeout. Please try again.');
+        setError("Processing timeout. Please try again.");
         setLoading(false);
         return;
       }
 
       const statusResponse = await apiService.getJobStatus(jobId);
-      
+
       if (statusResponse.success) {
         const status = statusResponse.data.job_status;
         setJobStatus(status);
 
-        if (status === 'COMPLETED') {
+        if (status === "PROCESSED") {
           setResult({
-            status: 'success',
-            message: 'Video processed successfully!',
+            status: "success",
+            message: "Video processed successfully!",
             jobId: jobId,
             jobStatus: status,
           });
           setLoading(false);
-        } else if (status === 'FAILED') {
-          setError('Video processing failed. Please try again.');
+        } else if (status === "FAILED") {
+          setError("Video processing failed. Please try again.");
           setLoading(false);
         } else {
           // Still processing, poll again after 5 seconds
@@ -133,29 +131,29 @@ function App() {
   // Handle upload and processing
   const handleUpload = async () => {
     if (!selectedFile) {
-      setError('Please select a file first');
+      setError("Please select a file first");
       return;
     }
 
-    if (activeTab === 'image' && !userId.trim()) {
-      setError('Please enter User ID');
+    if (activeTab === "image" && !userId.trim()) {
+      setError("Please enter User ID");
       return;
     }
 
-    if (activeTab === 'video' && !cameraId.trim()) {
-      setError('Please enter Camera ID');
+    if (activeTab === "video" && !cameraId.trim()) {
+      setError("Please enter Camera ID");
       return;
     }
 
     setLoading(true);
     setError(null);
     setResult(null);
-    setUploadProgress('Getting upload URL...');
+    setUploadProgress("Getting upload URL...");
 
     try {
       // Step 1: Get presigned URL
       const presignedResponse = await apiService.getPresignedUrl();
-      
+
       if (!presignedResponse.success) {
         setError(presignedResponse.error);
         setLoading(false);
@@ -163,21 +161,21 @@ function App() {
       }
 
       const { url, key, bucket } = presignedResponse.data;
-      setUploadProgress('Uploading file...');
+      setUploadProgress("Uploading file...");
 
       // Step 2: Upload file to S3
       const uploadResponse = await apiService.uploadFileToS3(url, selectedFile);
-      
+
       if (!uploadResponse.success) {
         setError(uploadResponse.error);
         setLoading(false);
         return;
       }
 
-      setUploadProgress('Processing...');
+      setUploadProgress("Processing...");
 
       // Step 3: Process based on file type
-      if (activeTab === 'image') {
+      if (activeTab === "image") {
         // Process image
         const processResponse = await apiService.processImage({
           s3_key: key,
@@ -188,7 +186,7 @@ function App() {
 
         if (processResponse.success) {
           setResult({
-            status: 'success',
+            status: "success",
             message: processResponse.data.message,
             data: processResponse.data,
           });
@@ -210,7 +208,7 @@ function App() {
           setJobId(job_id);
           setJobStatus(status);
           setUploadProgress(`Processing video... (Job ID: ${job_id})`);
-          
+
           // Start polling for job status
           pollJobStatus(job_id);
         } else {
@@ -219,7 +217,7 @@ function App() {
         }
       }
     } catch (err) {
-      setError('An unexpected error occurred');
+      setError("An unexpected error occurred");
       setLoading(false);
       console.error(err);
     }
@@ -236,9 +234,11 @@ function App() {
       <header className="relative z-10 border-b border-white/10 bg-slate-900/50 backdrop-blur-sm">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-lg flex items-center justify-center">
-              <Database className="w-6 h-6 text-white" />
-            </div>
+            <img
+              src="/logo.jpeg"
+              alt="CORT-ai Logo"
+              className="w-10 h-10 rounded-lg object-cover"
+            />
             <div>
               <h1 className="text-2xl font-bold text-white">CORT-ai</h1>
               <p className="text-xs text-slate-400">Web Service Portal</p>
@@ -258,13 +258,13 @@ function App() {
           <div className="inline-flex bg-slate-900/50 backdrop-blur-sm border border-white/10 rounded-lg p-1">
             <button
               onClick={() => {
-                setActiveTab('image');
+                setActiveTab("image");
                 resetForm();
               }}
               className={`flex items-center gap-2 px-6 py-3 rounded-lg font-semibold transition-all duration-300 ${
-                activeTab === 'image'
-                  ? 'bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-lg'
-                  : 'text-slate-400 hover:text-white'
+                activeTab === "image"
+                  ? "bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-lg"
+                  : "text-cyan-500 hover:text-white"
               }`}
             >
               <ImageIcon className="w-5 h-5" />
@@ -272,13 +272,13 @@ function App() {
             </button>
             <button
               onClick={() => {
-                setActiveTab('video');
+                setActiveTab("video");
                 resetForm();
               }}
               className={`flex items-center gap-2 px-6 py-3 rounded-lg font-semibold transition-all duration-300 ${
-                activeTab === 'video'
-                  ? 'bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-lg'
-                  : 'text-slate-400 hover:text-white'
+                activeTab === "video"
+                  ? "bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-lg"
+                  : "text-cyan-500 hover:text-white"
               }`}
             >
               <Video className="w-5 h-5" />
@@ -291,12 +291,14 @@ function App() {
         <div className="glass-card p-8 max-w-3xl mx-auto">
           <div className="mb-6">
             <h2 className="text-2xl font-bold text-white mb-2">
-              {activeTab === 'image' ? 'Upload Image for Processing' : 'Upload Video for Processing'}
+              {activeTab === "image"
+                ? "Upload Image for Processing"
+                : "Upload Video for Processing"}
             </h2>
             <p className="text-slate-400">
-              {activeTab === 'image'
-                ? 'Upload an image to search for matching video segments'
-                : 'Upload a video to process and analyze'}
+              {activeTab === "image"
+                ? "Upload an image to search for matching video segments"
+                : "Upload a video to process and analyze"}
             </p>
           </div>
 
@@ -306,11 +308,11 @@ function App() {
             onDragOver={handleDragOver}
             className={`border-2 border-dashed rounded-xl p-12 text-center transition-all duration-300 ${
               selectedFile
-                ? 'border-cyan-500 bg-cyan-500/5'
-                : 'border-slate-700 hover:border-cyan-500/50 bg-slate-900/30'
+                ? "border-cyan-500 bg-cyan-500/5"
+                : "border-slate-700 hover:border-cyan-500/50 bg-slate-900/30"
             }`}
           >
-            {previewUrl && activeTab === 'image' ? (
+            {previewUrl && activeTab === "image" ? (
               <div className="space-y-4">
                 <img
                   src={previewUrl}
@@ -325,12 +327,14 @@ function App() {
                   Change File
                 </button>
               </div>
-            ) : previewUrl && activeTab === 'video' ? (
+            ) : previewUrl && activeTab === "video" ? (
               <div className="space-y-4">
                 <div className="flex flex-col items-center gap-4">
                   <Film className="w-16 h-16 text-cyan-500" />
                   <div>
-                    <p className="text-white font-semibold">{selectedFile.name}</p>
+                    <p className="text-white font-semibold">
+                      {selectedFile.name}
+                    </p>
                     <p className="text-sm text-slate-400">
                       {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB
                     </p>
@@ -346,7 +350,7 @@ function App() {
             ) : (
               <div className="space-y-4">
                 <div className="w-20 h-20 mx-auto bg-slate-800 rounded-full flex items-center justify-center">
-                  {activeTab === 'image' ? (
+                  {activeTab === "image" ? (
                     <FileImage className="w-10 h-10 text-slate-500" />
                   ) : (
                     <Film className="w-10 h-10 text-slate-500" />
@@ -363,15 +367,15 @@ function App() {
                     <input
                       type="file"
                       className="hidden"
-                      accept={activeTab === 'image' ? 'image/*' : 'video/*'}
+                      accept={activeTab === "image" ? "image/*" : "video/*"}
                       onChange={handleFileSelect}
                     />
                   </label>
                 </div>
                 <p className="text-sm text-slate-500">
-                  {activeTab === 'image'
-                    ? 'Supported formats: JPG, PNG, JPEG'
-                    : 'Supported formats: MP4, AVI, MOV'}
+                  {activeTab === "image"
+                    ? "Supported formats: JPG, PNG, JPEG"
+                    : "Supported formats: MP4, AVI, MOV"}
                 </p>
               </div>
             )}
@@ -379,7 +383,7 @@ function App() {
 
           {/* Input Fields */}
           <div className="mt-6 space-y-4">
-            {activeTab === 'image' ? (
+            {activeTab === "image" ? (
               <div>
                 <label className="block text-sm font-medium text-slate-300 mb-2">
                   User ID *
@@ -414,14 +418,14 @@ function App() {
             disabled={loading || !selectedFile}
             className={`w-full mt-6 px-6 py-4 rounded-lg font-semibold flex items-center justify-center gap-2 transition-all duration-300 ${
               loading || !selectedFile
-                ? 'bg-slate-700 text-slate-500 cursor-not-allowed'
-                : 'bg-gradient-to-r from-blue-600 to-cyan-600 text-white hover:shadow-xl hover:scale-[1.02]'
+                ? "bg-slate-700 text-slate-500 cursor-not-allowed"
+                : "bg-gradient-to-r from-blue-600 to-cyan-600 text-white hover:shadow-xl hover:scale-[1.02]"
             }`}
           >
             {loading ? (
               <>
                 <Loader2 className="w-5 h-5 animate-spin" />
-                {uploadProgress || 'Processing...'}
+                {uploadProgress || "Processing..."}
               </>
             ) : (
               <>
@@ -432,7 +436,7 @@ function App() {
           </button>
 
           {/* Job Status Display for Video */}
-          {activeTab === 'video' && jobId && (
+          {activeTab === "video" && jobId && (
             <div className="mt-6 p-4 bg-slate-900/50 border border-slate-700 rounded-lg">
               <div className="flex items-center gap-3 mb-2">
                 <Clock className="w-5 h-5 text-cyan-400" />
@@ -440,19 +444,24 @@ function App() {
               </div>
               <div className="space-y-2 text-sm">
                 <p className="text-slate-400">
-                  Job ID: <span className="text-cyan-400 font-mono">{jobId}</span>
+                  Job ID:{" "}
+                  <span className="text-cyan-400 font-mono">{jobId}</span>
                 </p>
                 <p className="text-slate-400">
-                  Status:{' '}
-                  <span className={`font-semibold ${
-                    jobStatus === 'COMPLETED' ? 'text-green-400' :
-                    jobStatus === 'FAILED' ? 'text-red-400' :
-                    'text-yellow-400'
-                  }`}>
+                  Status:{" "}
+                  <span
+                    className={`font-semibold ${
+                      jobStatus === "COMPLETED"
+                        ? "text-green-400"
+                        : jobStatus === "FAILED"
+                          ? "text-red-400"
+                          : "text-yellow-400"
+                    }`}
+                  >
                     {jobStatus}
                   </span>
                 </p>
-                {jobStatus !== 'COMPLETED' && jobStatus !== 'FAILED' && (
+                {jobStatus !== "COMPLETED" && jobStatus !== "FAILED" && (
                   <div className="flex items-center gap-2 text-slate-400">
                     <Activity className="w-4 h-4 animate-pulse" />
                     <span>Processing in progress...</span>
@@ -474,7 +483,7 @@ function App() {
           )}
 
           {/* Success Result */}
-          {result && result.status === 'success' && (
+          {result && result.status === "success" && (
             <div className="mt-6 p-4 bg-green-500/10 border border-green-500/50 rounded-lg">
               <div className="flex items-start gap-3 mb-4">
                 <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0 mt-0.5" />
@@ -485,7 +494,7 @@ function App() {
               </div>
 
               {/* Image Processing Results */}
-              {activeTab === 'image' && result.data?.video_segments && (
+              {activeTab === "image" && result.data?.video_segments && (
                 <div className="mt-4 space-y-3">
                   <h4 className="text-sm font-semibold text-white">
                     Video Segments Found: {result.data.video_segments.length}
@@ -501,7 +510,8 @@ function App() {
                             Segment {index + 1}
                           </span>
                           <span className="text-xs text-slate-400">
-                            {segment.startTime.toFixed(2)}s - {segment.endTime.toFixed(2)}s
+                            {segment.startTime.toFixed(2)}s -{" "}
+                            {segment.endTime.toFixed(2)}s
                           </span>
                         </div>
                         {segment.s3Url && (
@@ -515,11 +525,13 @@ function App() {
                             View Video Segment
                           </a>
                         )}
-                        {segment.coordinates && segment.coordinates.length > 0 && (
-                          <p className="text-xs text-slate-400 mt-2">
-                            Coordinates: {segment.coordinates.length} frames tracked
-                          </p>
-                        )}
+                        {segment.coordinates &&
+                          segment.coordinates.length > 0 && (
+                            <p className="text-xs text-slate-400 mt-2">
+                              Coordinates: {segment.coordinates.length} frames
+                              tracked
+                            </p>
+                          )}
                       </div>
                     ))}
                   </div>
@@ -527,13 +539,17 @@ function App() {
               )}
 
               {/* Video Processing Results */}
-              {activeTab === 'video' && jobId && (
+              {activeTab === "video" && jobId && (
                 <div className="mt-4">
                   <p className="text-sm text-slate-300">
-                    Job ID: <span className="font-mono text-cyan-400">{jobId}</span>
+                    Job ID:{" "}
+                    <span className="font-mono text-cyan-400">{jobId}</span>
                   </p>
                   <p className="text-sm text-slate-300 mt-1">
-                    Status: <span className="text-green-400 font-semibold">{jobStatus}</span>
+                    Status:{" "}
+                    <span className="text-green-400 font-semibold">
+                      {jobStatus}
+                    </span>
                   </p>
                 </div>
               )}
@@ -549,7 +565,7 @@ function App() {
                 <p>1. Request presigned URL from backend</p>
                 <p>2. Upload file directly to S3 storage</p>
                 <p>3. Trigger {activeTab} processing on backend</p>
-                {activeTab === 'video' && (
+                {activeTab === "video" && (
                   <p>4. Poll job status until completion</p>
                 )}
               </div>
