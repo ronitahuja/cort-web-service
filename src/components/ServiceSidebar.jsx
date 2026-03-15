@@ -1,8 +1,36 @@
 import { X, Calendar, Upload, Activity, Video, Search } from "lucide-react";
 import { useEffect, useState, useCallback, memo } from "react";
+import { apiService } from "../services/api";
 
 const ServiceSidebar = memo(({ isOpen, onClose, onServiceSelect, currentService }) => {
   const [searchTerm, setSearchTerm] = useState("");
+  const [allowedServices, setAllowedServices] = useState([]);
+  const [isLoadingServices, setIsLoadingServices] = useState(false);
+
+  // Fetch allowed services when sidebar is opened
+  useEffect(() => {
+    const fetchAllowedServices = async () => {
+      if (isOpen) {
+        setIsLoadingServices(true);
+        
+        const result = await apiService.getAllowedServices();
+        
+        if (result.success) {
+          // Expected response format: { services: ["pre-event", "post-event", ...] }
+          // or { allowed_services: ["pre-event", "post-event", ...] }
+          const serviceIds = result.data?.services || result.data?.allowed_services || result.data || [];
+          setAllowedServices(serviceIds);
+        } else {
+          // If API fails, show all services as fallback (silently)
+          setAllowedServices(["pre-event", "post-event", "processing-status", "video-library"]);
+        }
+        
+        setIsLoadingServices(false);
+      }
+    };
+
+    fetchAllowedServices();
+  }, [isOpen]);
 
   // Close on escape key and prevent body scroll when open
   useEffect(() => {
@@ -53,14 +81,26 @@ const ServiceSidebar = memo(({ isOpen, onClose, onServiceSelect, currentService 
     },
   ];
 
-  // Filter services based on search term
-  const filteredServices = searchTerm
-    ? services.filter(
-        (service) =>
+  // Filter services based on allowed services and search term
+  const filteredServices = services
+    .filter((service) => {
+      // If we have allowed services list, only show those
+      if (allowedServices.length > 0) {
+        return allowedServices.includes(service.id);
+      }
+      // Otherwise show all (while loading or if API failed with no fallback)
+      return true;
+    })
+    .filter((service) => {
+      // Then filter by search term if provided
+      if (searchTerm) {
+        return (
           service.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
           service.description.toLowerCase().includes(searchTerm.toLowerCase())
-      )
-    : services;
+        );
+      }
+      return true;
+    });
 
   const handleServiceClick = useCallback((serviceId) => {
     onServiceSelect(serviceId);
@@ -115,10 +155,19 @@ const ServiceSidebar = memo(({ isOpen, onClose, onServiceSelect, currentService 
 
           {/* Services List */}
           <div className="flex-1 overflow-y-auto p-4 space-y-2">
-            {filteredServices.length === 0 ? (
+            {isLoadingServices ? (
+              <div className="text-center py-8">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cyan-500 mx-auto mb-3"></div>
+                <p className="text-slate-400 text-sm">Loading services...</p>
+              </div>
+            ) : filteredServices.length === 0 ? (
               <div className="text-center py-8">
                 <p className="text-slate-400 text-sm">No services found</p>
-                <p className="text-slate-500 text-xs mt-1">Try a different search term</p>
+                <p className="text-slate-500 text-xs mt-1">
+                  {allowedServices.length > 0 
+                    ? "Try a different search term" 
+                    : "No services available for your account"}
+                </p>
               </div>
             ) : (
               filteredServices.map((service) => {

@@ -174,6 +174,22 @@ export const apiService = {
       };
     }
   },
+
+  // Get allowed services for the current user
+  async getAllowedServices() {
+    try {
+      const response = await api.get(API_ENDPOINTS.GET_ALLOWED_SERVICES);
+      return {
+        success: true,
+        data: response.data,
+      };
+    } catch (error) {
+      return {
+        success: false,
+        error: error.response?.data?.message || "Failed to fetch allowed services",
+      };
+    }
+  },
 };
 
 // Clear cache on tab visibility change (when user returns to tab)

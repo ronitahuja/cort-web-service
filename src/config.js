@@ -8,4 +8,5 @@ export const API_ENDPOINTS = {
   GET_JOB_STATUS: (jobId) => `/common/get_job_status/${jobId}`,
   GET_USER_VIDEOS: '/api/user/videos',
   GET_USER_JOBS: '/api/user/jobs',
+  GET_ALLOWED_SERVICES: '/api/allowed_services',
 };
