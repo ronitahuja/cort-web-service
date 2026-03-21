@@ -1,48 +1,71 @@
-import { useState, useCallback, memo, useMemo, useEffect } from "react";
-import { Film, Trash2, Search, Calendar, Video, AlertCircle, RefreshCw } from "lucide-react";
+import { useState, useCallback, memo, useMemo, useEffect, useRef } from "react";
+import { Film, Trash2, Search, Calendar, Video, AlertCircle, RefreshCw, XCircle } from "lucide-react";
 import { apiService } from "../services/api";
+import { logger } from "../utils/logger";
 
 const VideoLibrary = memo(() => {
   const [videos, setVideos] = useState([]);
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [deleteConfirm, setDeleteConfirm] = useState(null);
+  const [error, setError] = useState(null);
+  const isMountedRef = useRef(true);
 
   // Fetch videos from backend when component mounts
   useEffect(() => {
+    isMountedRef.current = true;
+
     const fetchVideos = async () => {
       setLoading(true);
+      setError(null);
+      
       try {
-        const response = await apiService.getUserVideos({
-          // Payload structure will be defined by backend
-          // user_id: "...",
-          // camera_id: "...",
-          // limit: 100,
-        });
+        const response = await apiService.getUserVideos({});
 
-        if (response.success && response.data?.videos) {
-          setVideos(response.data.videos);
+        if (isMountedRef.current) {
+          if (response.success && response.data?.videos) {
+            setVideos(response.data.videos);
+            logger.info(`Fetched ${response.data.videos.length} videos`);
+          } else {
+            setError(response.error || "Failed to fetch videos");
+          }
         }
-      } catch (error) {
-        console.error("Failed to fetch videos:", error);
+      } catch (err) {
+        if (isMountedRef.current) {
+          logger.error("Failed to fetch videos:", err);
+          setError("Failed to fetch videos. Please try again.");
+        }
       } finally {
-        setLoading(false);
+        if (isMountedRef.current) {
+          setLoading(false);
+        }
       }
     };
 
     fetchVideos();
-  }, []); // Only fetch once on mount
+
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   // Manual refresh function
   const handleRefresh = useCallback(async () => {
     setLoading(true);
+    setError(null);
+    
     try {
       const response = await apiService.getUserVideos({});
+      
       if (response.success && response.data?.videos) {
         setVideos(response.data.videos);
+        logger.info("Videos refreshed successfully");
+      } else {
+        setError(response.error || "Failed to refresh videos");
       }
-    } catch (error) {
-      console.error("Failed to refresh videos:", error);
+    } catch (err) {
+      logger.error("Failed to refresh videos:", err);
+      setError("Failed to refresh videos. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -65,15 +88,24 @@ const VideoLibrary = memo(() => {
     setDeleteConfirm(videoId);
   }, []);
 
-  const confirmDelete = useCallback(() => {
-    if (deleteConfirm) {
-      // TODO: Call backend API to delete video
-      // await apiService.deleteVideo(deleteConfirm);
-      
-      // Remove from local state
+  const confirmDelete = useCallback(async () => {
+    if (!deleteConfirm) return;
+
+    try {
+      // TODO: Call backend API to delete video when endpoint is ready
+      // const response = await apiService.deleteVideo(deleteConfirm);
+      // if (response.success) {
+        
+      // Remove from local state (optimistic update)
       setVideos(prevVideos => prevVideos.filter(v => v.jobId !== deleteConfirm));
+      logger.info(`Video ${deleteConfirm} deleted`);
+      // }
+    } catch (err) {
+      logger.error("Failed to delete video:", err);
+      setError("Failed to delete video. Please try again.");
+    } finally {
+      setDeleteConfirm(null);
     }
-    setDeleteConfirm(null);
   }, [deleteConfirm]);
 
   const cancelDelete = useCallback(() => {
@@ -86,14 +118,19 @@ const VideoLibrary = memo(() => {
 
   const formatTimestamp = useCallback((timestamp) => {
     if (!timestamp) return "N/A";
-    const date = new Date(timestamp);
-    return date.toLocaleString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+    try {
+      const date = new Date(timestamp);
+      if (isNaN(date.getTime())) return "N/A";
+      return date.toLocaleString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    } catch {
+      return "N/A";
+    }
   }, []);
 
   return (
@@ -119,6 +156,17 @@ const VideoLibrary = memo(() => {
         </button>
       </div>
 
+      {/* Error Message */}
+      {error && (
+        <div className="p-4 bg-red-500/10 border border-red-500/50 rounded-lg flex items-start gap-3">
+          <XCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
+          <div>
+            <p className="font-semibold text-red-400">Error</p>
+            <p className="text-sm text-red-300">{error}</p>
+          </div>
+        </div>
+      )}
+
       {/* Search Bar */}
       <div className="relative">
         <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
@@ -131,8 +179,12 @@ const VideoLibrary = memo(() => {
         />
       </div>
 
-      {/* Videos Grid */}
-      {filteredVideos.length === 0 ? (
+      {/* Loading State */}
+      {loading && videos.length === 0 ? (
+        <div className="flex items-center justify-center min-h-[400px]">
+          <div className="animate-spin rounded-full h-12 w-12 border-2 border-cyan-500 border-t-transparent"></div>
+        </div>
+      ) : filteredVideos.length === 0 ? (
         <div className="glass-card p-12 text-center">
           <div className="w-20 h-20 mx-auto bg-slate-800 rounded-full flex items-center justify-center mb-4">
             {searchTerm ? (
@@ -187,7 +239,7 @@ const VideoCard = memo(({ video, onDelete, formatTimestamp }) => (
       {/* Video Info */}
       <div className="flex-1 min-w-0">
         <h3 className="text-lg font-semibold text-white mb-1 truncate">
-          {video.fileName}
+          {video.fileName || "Unknown"}
         </h3>
         <p className="text-xs text-slate-400 font-mono mb-2 truncate">
           Job ID: {video.jobId}
@@ -197,15 +249,15 @@ const VideoCard = memo(({ video, onDelete, formatTimestamp }) => (
         <div className="space-y-1.5 mb-3">
           {video.cameraId && (
             <div className="flex items-center gap-2 text-sm">
-              <Video className="w-4 h-4 text-slate-400" />
-              <span className="text-slate-300">
+              <Video className="w-4 h-4 text-slate-400 flex-shrink-0" />
+              <span className="text-slate-300 truncate">
                 Camera: {video.cameraId}
               </span>
             </div>
           )}
           <div className="flex items-center gap-2 text-sm">
-            <Calendar className="w-4 h-4 text-slate-400" />
-            <span className="text-slate-300">
+            <Calendar className="w-4 h-4 text-slate-400 flex-shrink-0" />
+            <span className="text-slate-300 truncate">
               {formatTimestamp(video.timestamp)}
             </span>
           </div>
@@ -255,7 +307,7 @@ const DeleteConfirmModal = memo(({ jobId, onConfirm, onCancel }) => (
               Are you sure you want to delete this video? This action
               cannot be undone.
             </p>
-            <p className="text-xs text-slate-500 mt-2 font-mono">
+            <p className="text-xs text-slate-500 mt-2 font-mono break-all">
               Job ID: {jobId}
             </p>
           </div>

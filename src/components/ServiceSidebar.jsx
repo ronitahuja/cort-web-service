@@ -13,19 +13,24 @@ const ServiceSidebar = memo(({ isOpen, onClose, onServiceSelect, currentService 
       if (isOpen) {
         setIsLoadingServices(true);
         
-        const result = await apiService.getAllowedServices();
-        
-        if (result.success) {
-          // Expected response format: { services: ["pre-event", "post-event", ...] }
-          // or { allowed_services: ["pre-event", "post-event", ...] }
-          const serviceIds = result.data?.services || result.data?.allowed_services || result.data || [];
-          setAllowedServices(serviceIds);
-        } else {
-          // If API fails, show all services as fallback (silently)
+        try {
+          const result = await apiService.getAllowedServices();
+          
+          if (result.success) {
+            // Expected response format: { services: ["pre-event", "post-event", ...] }
+            // or { allowed_services: ["pre-event", "post-event", ...] }
+            const serviceIds = result.data?.services || result.data?.allowed_services || result.data || [];
+            setAllowedServices(serviceIds);
+          } else {
+            // If API fails, show all services as fallback
+            setAllowedServices(["pre-event", "post-event", "processing-status", "video-library"]);
+          }
+        } catch {
+          // On error, show all services as fallback
           setAllowedServices(["pre-event", "post-event", "processing-status", "video-library"]);
+        } finally {
+          setIsLoadingServices(false);
         }
-        
-        setIsLoadingServices(false);
       }
     };
 
@@ -157,7 +162,7 @@ const ServiceSidebar = memo(({ isOpen, onClose, onServiceSelect, currentService 
           <div className="flex-1 overflow-y-auto p-4 space-y-2">
             {isLoadingServices ? (
               <div className="text-center py-8">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cyan-500 mx-auto mb-3"></div>
+                <div className="animate-spin rounded-full h-8 w-8 border-2 border-cyan-500 border-t-transparent mx-auto mb-3"></div>
                 <p className="text-slate-400 text-sm">Loading services...</p>
               </div>
             ) : filteredServices.length === 0 ? (

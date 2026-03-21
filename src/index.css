@@ -63,11 +63,25 @@
     perspective: 1000px;
   }
 
-  /* Reduce motion for users who prefer it */
+  /* Ensure spinner always animates */
+  .animate-spin {
+    animation: spin 1s linear infinite !important;
+  }
+
+  @keyframes spin {
+    0% {
+      transform: rotate(0deg);
+    }
+    100% {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* Reduce motion for users who prefer it (but keep spinners) */
   @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
+    *:not(.animate-spin),
+    *:not(.animate-spin)::before,
+    *:not(.animate-spin)::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;

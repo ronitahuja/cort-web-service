@@ -8,6 +8,7 @@ export default {
     extend: {
       animation: {
         'blob': 'blob 7s infinite',
+        'spin': 'spin 1s linear infinite',
       },
       keyframes: {
         blob: {
@@ -19,6 +20,14 @@ export default {
           },
           '66%': {
             transform: 'translate(-20px, 20px) scale(0.9)',
+          },
+        },
+        spin: {
+          '0%': {
+            transform: 'rotate(0deg)',
+          },
+          '100%': {
+            transform: 'rotate(360deg)',
           },
         },
       },
