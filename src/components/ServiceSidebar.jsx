@@ -127,7 +127,7 @@ const ServiceSidebar = memo(({ isOpen, onClose, onServiceSelect, currentService 
       />
 
       {/* Sidebar */}
-      <div className="fixed top-0 left-0 h-full w-80 bg-slate-900/95 backdrop-blur-xl border-r border-white/10 z-50 transform transition-transform duration-300 ease-in-out">
+      <div className="fixed top-0 left-0 h-full w-80 bg-slate-900/95 backdrop-blur-xl border-r border-white/10 shadow-2xl z-50 transform transition-transform duration-300 ease-in-out animate-slideInLeft">
         <div className="flex flex-col h-full">
           {/* Header */}
           <div className="p-6 border-b border-white/10">

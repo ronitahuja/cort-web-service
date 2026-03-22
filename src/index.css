@@ -77,6 +77,93 @@
     }
   }
 
+  /* Modal slide in animation */
+  @keyframes modalSlideIn {
+    0% {
+      opacity: 0;
+      transform: scale(0.95) translateY(20px);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+  }
+
+  .animate-modalSlideIn {
+    animation: modalSlideIn 0.3s ease-out;
+  }
+
+  /* Sidebar slide in animation */
+  @keyframes slideInLeft {
+    0% {
+      opacity: 0;
+      transform: translateX(-100%);
+    }
+    100% {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  .animate-slideInLeft {
+    animation: slideInLeft 0.3s ease-out;
+  }
+
+  /* Blob animation for background */
+  @keyframes blob {
+    0%, 100% {
+      transform: translate(0, 0) scale(1);
+    }
+    33% {
+      transform: translate(30px, -50px) scale(1.1);
+    }
+    66% {
+      transform: translate(-20px, 20px) scale(0.9);
+    }
+  }
+
+  .animate-blob {
+    animation: blob 7s infinite;
+  }
+
+  /* Smooth fade in */
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  .animate-fadeIn {
+    animation: fadeIn 0.5s ease-in;
+  }
+
+  /* Card hover effect */
+  @keyframes cardHover {
+    0%, 100% {
+      box-shadow: 0 10px 40px rgba(6, 182, 212, 0.1);
+    }
+    50% {
+      box-shadow: 0 10px 40px rgba(6, 182, 212, 0.2);
+    }
+  }
+
+  .glass-card:hover {
+    animation: cardHover 2s ease-in-out infinite;
+  }
+
+  /* Button ripple effect */
+  @keyframes ripple {
+    0% {
+      box-shadow: 0 0 0 0 rgba(6, 182, 212, 0.5);
+    }
+    100% {
+      box-shadow: 0 0 0 20px rgba(6, 182, 212, 0);
+    }
+  }
+
   /* Reduce motion for users who prefer it (but keep spinners) */
   @media (prefers-reduced-motion: reduce) {
     *:not(.animate-spin),
@@ -86,5 +173,62 @@
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
     }
+  }
+
+  /* Fullscreen video improvements */
+  .theater-mode {
+    max-width: 100% !important;
+  }
+
+  /* Custom range slider for volume */
+  input[type="range"]::-webkit-slider-runnable-track {
+    @apply bg-white/20 rounded-full;
+  }
+
+  input[type="range"]::-moz-range-track {
+    @apply bg-white/20 rounded-full;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    @apply appearance-none w-3 h-3 bg-white rounded-full cursor-pointer shadow-lg;
+  }
+
+  input[type="range"]::-moz-range-thumb {
+    @apply w-3 h-3 bg-white rounded-full cursor-pointer border-0 shadow-lg;
+  }
+
+  /* Smooth transitions for all interactive elements */
+  button, a, input, select, textarea {
+    @apply transition-all duration-200;
+  }
+
+  /* Focus styles for accessibility */
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    @apply outline-none ring-2 ring-cyan-500 ring-offset-2 ring-offset-slate-900;
+  }
+
+  /* Loading shimmer effect */
+  @keyframes shimmer {
+    0% {
+      background-position: -1000px 0;
+    }
+    100% {
+      background-position: 1000px 0;
+    }
+  }
+
+  .animate-shimmer {
+    animation: shimmer 2s infinite;
+    background: linear-gradient(
+      to right,
+      transparent 0%,
+      rgba(255, 255, 255, 0.05) 50%,
+      transparent 100%
+    );
+    background-size: 1000px 100%;
   }
 }
