@@ -1,5 +1,8 @@
 import { useRef, useEffect, useState, useCallback } from "react";
-import {Play, Pause, Volume2, VolumeX,Maximize2, Minimize2, SkipBack, SkipForward, PictureInPicture} from "lucide-react";
+import {
+  Play, Pause, Volume2, VolumeX,
+  Maximize2, Minimize2, SkipBack, SkipForward, PictureInPicture
+} from "lucide-react";
 
 export default function VideoPlayerWithBoxes({
   s3Url,
@@ -95,34 +98,57 @@ export default function VideoPlayerWithBoxes({
         return;
       }
 
-      // ✅ FIX 4: Use the NATIVE video dimensions for scale calculation
-      // video.videoWidth/videoHeight = actual pixel dimensions of the video file
-      // These are what the backend coordinates are relative to
-      const nativeW = video.videoWidth;
-      const nativeH = video.videoHeight;
-      const sx = dW / nativeW;
-      const sy = dH / nativeH;
+      // ✅ FIX 4: Detect phone video rotation and swap axes accordingly
+      //
+      // The core problem: phone videos recorded in portrait mode have rotation
+      // metadata (EXIF). The BROWSER respects this metadata and displays the
+      // video upright — so browser reports videoWidth=478, videoHeight=850.
+      // But OpenCV IGNORES rotation metadata and reads raw sensor pixels —
+      // so it stored coordinates against a 850×478 (landscape) frame.
+      //
+      // How to detect: if the browser's videoWidth matches the backend's
+      // frameHeight (or vice versa), the axes are swapped.
+      //
+      // frameWidth/frameHeight come from the segment props (passed from API response).
+      const browserW = video.videoWidth;   // what browser sees after rotation
+      const browserH = video.videoHeight;
+
+      // Are the OpenCV and browser dimensions swapped?
+      const isRotated =
+        frameWidth && frameHeight &&
+        Math.abs(browserW - frameHeight) < 5 &&   // 5px tolerance for rounding
+        Math.abs(browserH - frameWidth)  < 5;
+
+      // Use the OpenCV native dimensions for scaling (what coords were stored against)
+      // If rotated: coords were stored in (frameWidth × frameHeight) = (850 × 478) space
+      //             but browser displays (478 × 850), so we swap which dimension we scale by
+      const coordSpaceW = isRotated ? frameHeight : (frameWidth || browserW);
+      const coordSpaceH = isRotated ? frameWidth  : (frameHeight || browserH);
+
+      const sx = dW / coordSpaceW;
+      const sy = dH / coordSpaceH;
 
       // ✅ FIX 5: Use GLOBAL frame number (not relative to segment start)
-      // Before (WRONG):  const relativeTime = t - startTime; → frame 0 at t=2.75s
-      // After  (CORRECT): use t directly             → frame 83 at t=2.75s (matches backend)
       const currentFrame = Math.round(t * fps);
 
-      // Draw boxes that match the current frame
+      // Draw only boxes matching the current frame (tolerance = 2 frames)
       boxes.forEach((box) => {
         if (!box || typeof box !== "object") return;
         const { frame: f, x1, y1, x2, y2 } = box;
+        if (Math.abs(f - currentFrame) > 2) return;
 
-        // ✅ FIX 6: Slightly wider tolerance (2 frames) for smoother display
-        // At 30fps, 1 frame = 33ms. requestAnimationFrame fires ~60fps,
-        // so video.currentTime may sit between frames — tolerance handles this.
-        if (Math.abs(f - currentFrame) > 0) return;
+        // ✅ FIX: If video is rotated, X in OpenCV space = Y in browser space
+        // OpenCV coord (x, y) on a 850×478 frame maps to browser (y, x) on 478×850
+        const mappedX1 = isRotated ? y1 : x1;
+        const mappedY1 = isRotated ? x1 : y1;
+        const mappedX2 = isRotated ? y2 : x2;
+        const mappedY2 = isRotated ? x2 : y2;
 
-        // Scale coordinates from video native size → rendered display size
-        const bx1 = x1 * sx;
-        const by1 = y1 * sy;
-        const bx2 = x2 * sx;
-        const by2 = y2 * sy;
+        // Scale coordinates from OpenCV coord space → rendered display size
+        const bx1 = mappedX1 * sx;
+        const by1 = mappedY1 * sy;
+        const bx2 = mappedX2 * sx;
+        const by2 = mappedY2 * sy;
         const bw  = bx2 - bx1;
         const bh  = by2 - by1;
         const cs  = 12; // corner bracket size
