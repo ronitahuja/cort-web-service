@@ -10,8 +10,8 @@ export default function VideoPlayerWithBoxes({
   fps = 30,
   startTime = 0,
   endTime = null,
-  frameWidth = null,   // ← NEW: pass from segment data
-  frameHeight = null,  // ← NEW: pass from segment data
+  frameWidth = null,   
+  frameHeight = null,  
 }) {
   const videoRef      = useRef(null);
   const canvasRef     = useRef(null);
@@ -65,15 +65,11 @@ export default function VideoPlayerWithBoxes({
     let animId;
 
     const loop = () => {
-      // ✅ FIX 1: Wait until video has real dimensions
       if (!video.videoWidth || !video.videoHeight) {
         animId = requestAnimationFrame(loop);
         return;
       }
 
-      // ✅ FIX 2: Use the actual rendered pixel size of the video element
-      // getBoundingClientRect() gives real rendered dimensions,
-      // unlike clientWidth which can be 0 before layout is complete
       const rect = video.getBoundingClientRect();
       const dW = rect.width;
       const dH = rect.height;
@@ -83,84 +79,81 @@ export default function VideoPlayerWithBoxes({
         return;
       }
 
-      // ✅ FIX 3: Always set canvas pixel dimensions to match rendered video size
-      // Without this, canvas has 300x150 default size and boxes appear in wrong place
+      // Sync canvas resolution to the displayed CSS size
       if (canvas.width !== dW || canvas.height !== dH) {
-        canvas.width  = dW;
+        canvas.width = dW;
         canvas.height = dH;
       }
 
       ctx.clearRect(0, 0, dW, dH);
 
-      const t = video.currentTime;
-      if (endTime && t > endTime) {
-        animId = requestAnimationFrame(loop);
-        return;
+      // --- LETTERBOX CALCULATION ---
+      const videoRatio = video.videoWidth / video.videoHeight;
+      const elementRatio = dW / dH;
+
+      let actualVideoW, actualVideoH, offsetX, offsetY;
+
+      if (elementRatio > videoRatio) {
+        // Black bars on left/right
+        actualVideoH = dH;
+        actualVideoW = actualVideoH * videoRatio;
+        offsetX = (dW - actualVideoW) / 2;
+        offsetY = 0;
+      } else {
+        // Black bars on top/bottom
+        actualVideoW = dW;
+        actualVideoH = actualVideoW / videoRatio;
+        offsetX = 0;
+        offsetY = (dH - actualVideoH) / 2;
       }
 
-      // ✅ FIX 4: Detect phone video rotation and swap axes accordingly
-      //
-      // The core problem: phone videos recorded in portrait mode have rotation
-      // metadata (EXIF). The BROWSER respects this metadata and displays the
-      // video upright — so browser reports videoWidth=478, videoHeight=850.
-      // But OpenCV IGNORES rotation metadata and reads raw sensor pixels —
-      // so it stored coordinates against a 850×478 (landscape) frame.
-      //
-      // How to detect: if the browser's videoWidth matches the backend's
-      // frameHeight (or vice versa), the axes are swapped.
-      //
-      // frameWidth/frameHeight come from the segment props (passed from API response).
-      const browserW = video.videoWidth;   // what browser sees after rotation
+      const browserW = video.videoWidth;
       const browserH = video.videoHeight;
 
-      // Are the OpenCV and browser dimensions swapped?
-      const isRotated =
-        frameWidth && frameHeight &&
-        Math.abs(browserW - frameHeight) < 5 &&   // 5px tolerance for rounding
-        Math.abs(browserH - frameWidth)  < 5;
+      // Handle Rotation (OpenCV raw orientation vs Browser rendered orientation)
+      const isRotated = frameWidth && frameHeight &&
+        Math.abs(browserW - frameHeight) < 5 &&
+        Math.abs(browserH - frameWidth) < 5;
 
-      // Use the OpenCV native dimensions for scaling (what coords were stored against)
-      // If rotated: coords were stored in (frameWidth × frameHeight) = (850 × 478) space
-      //             but browser displays (478 × 850), so we swap which dimension we scale by
       const coordSpaceW = isRotated ? frameHeight : (frameWidth || browserW);
-      const coordSpaceH = isRotated ? frameWidth  : (frameHeight || browserH);
+      const coordSpaceH = isRotated ? frameWidth : (frameHeight || browserH);
 
-      const sx = dW / coordSpaceW;
-      const sy = dH / coordSpaceH;
+      // Scaling factors relative to the ACTUAL video content area
+      const sx = actualVideoW / coordSpaceW;
+      const sy = actualVideoH / coordSpaceH;
 
-      // ✅ FIX 5: Use GLOBAL frame number (not relative to segment start)
+      const t = video.currentTime;
       const currentFrame = Math.round(t * fps);
 
-      // Draw only boxes matching the current frame (tolerance = 2 frames)
       boxes.forEach((box) => {
         if (!box || typeof box !== "object") return;
         const { frame: f, x1, y1, x2, y2 } = box;
-        if (Math.abs(f - currentFrame) > 2) return;
+        if (Math.abs(f - currentFrame) > 0) return;
 
-        // ✅ FIX: If video is rotated, X in OpenCV space = Y in browser space
-        // OpenCV coord (x, y) on a 850×478 frame maps to browser (y, x) on 478×850
+        // Map coordinates if axes are swapped
         const mappedX1 = isRotated ? y1 : x1;
         const mappedY1 = isRotated ? x1 : y1;
         const mappedX2 = isRotated ? y2 : x2;
         const mappedY2 = isRotated ? x2 : y2;
 
-        // Scale coordinates from OpenCV coord space → rendered display size
-        const bx1 = mappedX1 * sx;
-        const by1 = mappedY1 * sy;
-        const bx2 = mappedX2 * sx;
-        const by2 = mappedY2 * sy;
-        const bw  = bx2 - bx1;
-        const bh  = by2 - by1;
-        const cs  = 12; // corner bracket size
+        // Scale and add offsets to move box from element-origin to video-origin
+        const bx1 = (mappedX1 * sx) + offsetX;
+        const by1 = (mappedY1 * sy) + offsetY;
+        const bx2 = (mappedX2 * sx) + offsetX;
+        const by2 = (mappedY2 * sy) + offsetY;
+        
+        const bw = bx2 - bx1;
+        const bh = by2 - by1;
+        const cs = 12; // corner bracket size
 
-        // Main rectangle
+        // Main Box
         ctx.strokeStyle = "#00ff88";
         ctx.lineWidth   = 2;
         ctx.shadowColor = "rgba(0,255,136,0.7)";
         ctx.shadowBlur  = 10;
         ctx.strokeRect(bx1, by1, bw, bh);
 
-        // Corner brackets (decorative L-shapes at each corner)
+        // Corner brackets
         ctx.lineWidth  = 3;
         ctx.shadowBlur = 6;
         [
@@ -177,7 +170,7 @@ export default function VideoPlayerWithBoxes({
         });
         ctx.shadowBlur = 0;
 
-        // ✅ Label above the box
+        // Label
         const label = "Person";
         ctx.font         = "bold 11px monospace";
         ctx.fillStyle    = "#00ff88";
@@ -192,9 +185,7 @@ export default function VideoPlayerWithBoxes({
 
     animId = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(animId);
-
-  // Re-run if any of these change
-  }, [boxes, fps, startTime, endTime]);
+  }, [boxes, fps, startTime, endTime, frameWidth, frameHeight]);
 
   // ── CONTROLS ─────────────────────────────────────────────────
   const togglePlay = useCallback(() => {
@@ -293,7 +284,6 @@ export default function VideoPlayerWithBoxes({
       onMouseEnter={() => setShowControls(true)}
       onMouseLeave={() => isPlaying && setShowControls(false)}
     >
-      {/* Video + Canvas wrapper — position:relative so canvas can overlay exactly */}
       <div className="relative w-full">
         <video
           ref={videoRef}
@@ -305,27 +295,18 @@ export default function VideoPlayerWithBoxes({
           onPause={() => setIsPlaying(false)}
         />
 
-        {/* ✅ Canvas overlaid on video — must match video element exactly */}
-        {/* pointer-events-none so clicks pass through to the video element */}
         <canvas
           ref={canvasRef}
           className="absolute inset-0 pointer-events-none"
-          style={{
-            width:  "100%",
-            height: "100%",
-            // These style dimensions make it visually fill the video,
-            // but canvas.width/canvas.height (set in loop) control actual resolution
-          }}
+          style={{ width: "100%", height: "100%" }}
         />
 
-        {/* Buffering spinner */}
         {isBuffering && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/30 pointer-events-none">
             <div className="w-10 h-10 border-4 border-white/20 border-t-white rounded-full animate-spin" />
           </div>
         )}
 
-        {/* Center play button overlay */}
         {!isPlaying && !isBuffering && (
           <div
             className="absolute inset-0 flex items-center justify-center cursor-pointer"
@@ -337,7 +318,6 @@ export default function VideoPlayerWithBoxes({
           </div>
         )}
 
-        {/* AI Detection badge */}
         {boxes?.length > 0 && (
           <div className="absolute top-2 right-2 px-2 py-1 bg-black/70 rounded border border-green-500/30 flex items-center gap-1.5">
             <div className="w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse" />
@@ -346,11 +326,8 @@ export default function VideoPlayerWithBoxes({
         )}
       </div>
 
-      {/* Controls bar */}
       <div className={`transition-opacity duration-300 ${showControls || !isPlaying ? "opacity-100" : "opacity-0 pointer-events-none"}`}>
         <div className="bg-black px-3 pb-2 pt-2">
-
-          {/* Progress bar */}
           <div
             className="relative w-full rounded-full mb-2 cursor-pointer group/p"
             style={{ height: "3px", background: "rgba(255,255,255,0.2)" }}
@@ -361,14 +338,11 @@ export default function VideoPlayerWithBoxes({
             }}
             onMouseLeave={() => setHoveredTime(null)}
           >
-            {/* Segment highlight */}
             <div
               className="absolute h-full bg-yellow-400/30 rounded-full"
               style={{ left: `${segS}%`, width: `${segE - segS}%` }}
             />
-            {/* Playhead */}
             <div className="absolute h-full bg-red-500 rounded-full" style={{ width: `${pct}%` }} />
-            {/* Hover time tooltip */}
             {hovP !== null && (
               <div
                 className="absolute -top-7 -translate-x-1/2 px-1.5 py-0.5 bg-black/90 rounded text-xs text-white whitespace-nowrap"
@@ -377,14 +351,12 @@ export default function VideoPlayerWithBoxes({
                 {fmt(hoveredTime)}
               </div>
             )}
-            {/* Scrubber dot */}
             <div
               className="absolute top-1/2 -translate-y-1/2 w-3 h-3 bg-red-500 rounded-full opacity-0 group-hover/p:opacity-100"
               style={{ left: `${pct}%`, marginLeft: "-6px" }}
             />
           </div>
 
-          {/* Buttons row */}
           <div className="flex items-center gap-1">
             <button onClick={togglePlay} className="text-white p-1 hover:scale-110 transition-transform">
               {isPlaying ? <Pause className="w-5 h-5" fill="white" /> : <Play className="w-5 h-5" fill="white" />}
@@ -416,7 +388,6 @@ export default function VideoPlayerWithBoxes({
               )}
             </span>
 
-            {/* Playback speed */}
             <div className="relative">
               <button
                 onClick={() => setShowSettings(!showSettings)}
@@ -441,7 +412,6 @@ export default function VideoPlayerWithBoxes({
               )}
             </div>
 
-            {/* Picture-in-picture */}
             <button
               onClick={async () => {
                 try {
@@ -454,7 +424,6 @@ export default function VideoPlayerWithBoxes({
               <PictureInPicture className="w-4 h-4" />
             </button>
 
-            {/* Fullscreen */}
             <button onClick={toggleFullscreen} className="text-white/60 hover:text-white p-1">
               {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
             </button>

@@ -71,6 +71,8 @@ export default function VideoModal({ isOpen, onClose, segment, segmentIndex }) {
             fps={segment.fps}
             startTime={segment.startTime}
             endTime={segment.endTime}
+            frameWidth={segment.frameWidth}   
+            frameHeight={segment.frameHeight} 
           />
         </div>
 
