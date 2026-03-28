@@ -49,8 +49,11 @@ const PostEventService = memo(() => {
 
   const closeVideoModal = useCallback(() => {
     setModalOpen(false);
-    setSelectedSegment(null);
-    setSelectedSegmentIndex(null);
+    // Don't clear segment data — PiP may still be using the video element
+  }, []);
+
+  const reopenVideoModal = useCallback(() => {
+    setModalOpen(true);
   }, []);
 
   const resetForm = useCallback(() => {
@@ -630,6 +633,7 @@ const PostEventService = memo(() => {
       <VideoModal
         isOpen={modalOpen}
         onClose={closeVideoModal}
+        onReopen={reopenVideoModal}
         segment={selectedSegment}
         segmentIndex={selectedSegmentIndex}
       />

@@ -11,7 +11,8 @@ export default function VideoPlayerWithBoxes({
   startTime = 0,
   endTime = null,
   frameWidth = null,   
-  frameHeight = null,  
+  frameHeight = null,
+  onLeavePiP = null,
 }) {
   const videoRef      = useRef(null);
   const canvasRef     = useRef(null);
@@ -39,11 +40,13 @@ export default function VideoPlayerWithBoxes({
     const onWait = () => setIsBuffering(true);
     const onCan  = () => setIsBuffering(false);
     const onFs   = () => setIsFullscreen(!!document.fullscreenElement);
+    const onLeavePip = () => { if (onLeavePiP) onLeavePiP(); };
     v.addEventListener("loadedmetadata", onMeta);
     v.addEventListener("timeupdate",     onTime);
     v.addEventListener("waiting",        onWait);
     v.addEventListener("canplay",        onCan);
     v.addEventListener("playing",        onCan);
+    v.addEventListener("leavepictureinpicture", onLeavePip);
     document.addEventListener("fullscreenchange", onFs);
     return () => {
       v.removeEventListener("loadedmetadata", onMeta);
@@ -51,9 +54,10 @@ export default function VideoPlayerWithBoxes({
       v.removeEventListener("waiting",        onWait);
       v.removeEventListener("canplay",        onCan);
       v.removeEventListener("playing",        onCan);
+      v.removeEventListener("leavepictureinpicture", onLeavePip);
       document.removeEventListener("fullscreenchange", onFs);
     };
-  }, []);
+  }, [onLeavePiP]);
 
   // ── BOUNDING BOXES ───────────────────────────────────────────
   useEffect(() => {
@@ -285,17 +289,17 @@ export default function VideoPlayerWithBoxes({
   return (
     <div
       ref={containerRef}
-      className="relative bg-black select-none"
+      className={`relative bg-black select-none ${isFullscreen ? "flex flex-col w-full h-full" : ""}`}
       onMouseMove={resetTimeout}
       onMouseEnter={() => setShowControls(true)}
       onMouseLeave={() => isPlaying && setShowControls(false)}
     >
-      <div className="relative w-full">
+      <div className={`relative w-full ${isFullscreen ? "flex-1 min-h-0" : ""}`}>
         <video
           ref={videoRef}
           src={s3Url}
-          className="block w-full cursor-pointer"
-          style={{ maxHeight: "55vh" }}
+          className={`block w-full cursor-pointer ${isFullscreen ? "h-full object-contain" : ""}`}
+          style={isFullscreen ? {} : { maxHeight: "55vh" }}
           onClick={togglePlay}
           onPlay={() => setIsPlaying(true)}
           onPause={() => setIsPlaying(false)}
