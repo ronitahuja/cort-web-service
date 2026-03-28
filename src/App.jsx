@@ -70,7 +70,6 @@ function App() {
               />
               <div>
                 <h1 className="text-2xl font-bold text-white">CORT-ai</h1>
-                <p className="text-xs text-slate-400">Web Service Portal</p>
               </div>
             </div>
           </div>
