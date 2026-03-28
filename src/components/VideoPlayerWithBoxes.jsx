@@ -128,7 +128,7 @@ export default function VideoPlayerWithBoxes({
       boxes.forEach((box) => {
         if (!box || typeof box !== "object") return;
         const { frame: f, x1, y1, x2, y2 } = box;
-        if (Math.abs(f - currentFrame) > 0) return;
+        if (Math.abs(f - currentFrame) > 0) return; // 0 represents 0 frames from past and future
 
         // Map coordinates if axes are swapped
         const mappedX1 = isRotated ? y1 : x1;
@@ -136,11 +136,14 @@ export default function VideoPlayerWithBoxes({
         const mappedX2 = isRotated ? y2 : x2;
         const mappedY2 = isRotated ? x2 : y2;
 
+        const padding = 10; // increase this value to make box bigger
+
         // Scale and add offsets to move box from element-origin to video-origin
-        const bx1 = (mappedX1 * sx) + offsetX;
-        const by1 = (mappedY1 * sy) + offsetY;
-        const bx2 = (mappedX2 * sx) + offsetX;
-        const by2 = (mappedY2 * sy) + offsetY;
+        const bx1 = (mappedX1 * sx) + offsetX - padding;
+        const by1 = (mappedY1 * sy) + offsetY - padding;
+        const bx2 = (mappedX2 * sx) + offsetX + padding;
+        const by2 = (mappedY2 * sy) + offsetY + padding;
+
         
         const bw = bx2 - bx1;
         const bh = by2 - by1;
@@ -148,7 +151,7 @@ export default function VideoPlayerWithBoxes({
 
         // Main Box
         ctx.strokeStyle = "#00ff88";
-        ctx.lineWidth   = 2;
+        ctx.lineWidth   = 1;
         ctx.shadowColor = "rgba(0,255,136,0.7)";
         ctx.shadowBlur  = 10;
         ctx.strokeRect(bx1, by1, bw, bh);
@@ -170,14 +173,14 @@ export default function VideoPlayerWithBoxes({
         });
         ctx.shadowBlur = 0;
 
-        // Label
-        const label = "Person";
-        ctx.font         = "bold 11px monospace";
-        ctx.fillStyle    = "#00ff88";
-        ctx.shadowColor  = "rgba(0,0,0,0.8)";
-        ctx.shadowBlur   = 4;
-        ctx.fillText(label, bx1 + 4, by1 - 5 > 10 ? by1 - 5 : by1 + 14);
-        ctx.shadowBlur   = 0;
+        // // Label
+        // const label = "";
+        // ctx.font         = "bold 11px monospace";
+        // ctx.fillStyle    = "#00ff88";
+        // ctx.shadowColor  = "rgba(0,0,0,0.8)";
+        // ctx.shadowBlur   = 4;
+        // ctx.fillText(label, bx1 + 4, by1 - 5 > 10 ? by1 - 5 : by1 + 14);
+        // ctx.shadowBlur   = 0;
       });
 
       animId = requestAnimationFrame(loop);
@@ -267,8 +270,11 @@ export default function VideoPlayerWithBoxes({
   }, []);
 
   const fmt = (s) => {
-    if (!s || isNaN(s)) return "0:00";
-    return `${Math.floor(s / 60)}:${Math.floor(s % 60).toString().padStart(2, "0")}`;
+    if (!s || isNaN(s)) return "00:00:00";
+    const hrs = Math.floor(s / 3600);
+    const mins = Math.floor((s % 3600) / 60);
+    const secs = Math.floor(s % 60);
+    return `${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
   const pct  = duration > 0 ? (currentTime / duration) * 100 : 0;

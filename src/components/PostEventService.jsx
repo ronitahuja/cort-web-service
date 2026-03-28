@@ -556,8 +556,7 @@ const PostEventService = memo(() => {
                               Segment {index + 1}
                             </span>
                             <span className="text-xs text-slate-400">
-                              {segment.startTime?.toFixed(2)}s -{" "}
-                              {segment.endTime?.toFixed(2)}s
+                              {(() => { const f = (t) => { const h = Math.floor(t/3600); const m = Math.floor((t%3600)/60); const s = Math.floor(t%60); return `${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`; }; return `${f(segment.startTime)} - ${f(segment.endTime)}`; })()}
                             </span>
                           </div>
                           {/* {segment.s3Url && (
@@ -580,11 +579,6 @@ const PostEventService = memo(() => {
                               <Video className="w-4 h-4 group-hover:scale-110 transition-transform" />
                               <span>Watch Video with Detections</span>
                             </button>
-                          )}
-                          {segment.boxes && segment.boxes.length > 0 && (
-                            <p className="text-xs text-slate-400 mt-2">
-                              Bounding Boxes: {segment.boxes.length} frames tracked
-                            </p>
                           )}
                         </div>
                       ))}
