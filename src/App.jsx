@@ -1,4 +1,4 @@
-import { useState, lazy, Suspense, useCallback, useMemo } from "react";
+import { useState, lazy, Suspense, useCallback } from "react";
 import { Menu } from "lucide-react";
 import ErrorBoundary from "./components/ErrorBoundary";
 
@@ -28,21 +28,6 @@ function App() {
   const closeSidebar = useCallback(() => setIsSidebarOpen(false), []);
   const openSidebar = useCallback(() => setIsSidebarOpen(true), []);
 
-  // Memoize content rendering
-  const renderContent = useMemo(() => {
-    switch (currentService) {
-      case "post-event":
-        return <PostEventService />;
-      case "pre-event":
-        return <PreEventService />;
-      case "video-library":
-        return <VideoLibrary />;
-      case "processing-status":
-        return <ProcessingStatusService />;
-      default:
-        return <PostEventService />;
-    }
-  }, [currentService]);
 
   return (
     <ErrorBoundary>
@@ -62,7 +47,7 @@ function App() {
 
         {/* Header */}
         <header className="relative z-10 border-b border-white/10 bg-slate-900/50 backdrop-blur-sm">
-          <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+          <div className="px-6 py-4 flex items-center">
             <div className="flex items-center gap-4">
               {/* Menu Toggle Button */}
               <button
@@ -95,7 +80,18 @@ function App() {
         <main className="relative z-10 max-w-7xl mx-auto px-6 py-12">
           <Suspense fallback={<LoadingFallback />}>
             <ErrorBoundary>
-              {renderContent}
+              <div style={{ display: currentService === 'post-event' ? 'block' : 'none' }}>
+                <PostEventService />
+              </div>
+              <div style={{ display: currentService === 'pre-event' ? 'block' : 'none' }}>
+                <PreEventService />
+              </div>
+              <div style={{ display: currentService === 'video-library' ? 'block' : 'none' }}>
+                <VideoLibrary />
+              </div>
+              <div style={{ display: currentService === 'processing-status' ? 'block' : 'none' }}>
+                <ProcessingStatusService />
+              </div>
             </ErrorBoundary>
           </Suspense>
 

@@ -1,4 +1,4 @@
-import { useState, useCallback, memo } from "react";
+import { useState, useCallback, useRef, memo } from "react";
 import {
   Upload,
   Image as ImageIcon,
@@ -25,8 +25,17 @@ import { logger } from "../utils/logger";
 
 const PostEventService = memo(() => {
   const [activeTab, setActiveTab] = useState("image");
-  const [selectedFile, setSelectedFile] = useState(null);
-  const [previewUrl, setPreviewUrl] = useState(null);
+  const fileInputRef = useRef(null);
+  const [imageFile, setImageFile] = useState(null);
+  const [imagePreview, setImagePreview] = useState(null);
+  const [videoFile, setVideoFile] = useState(null);
+  const [videoPreview, setVideoPreview] = useState(null);
+
+  // Derive current file/preview from active tab
+  const selectedFile = activeTab === "image" ? imageFile : videoFile;
+  const previewUrl = activeTab === "image" ? imagePreview : videoPreview;
+  const setSelectedFile = activeTab === "image" ? setImageFile : setVideoFile;
+  const setPreviewUrl = activeTab === "image" ? setImagePreview : setVideoPreview;
   const [userId, setUserId] = useState("");
   const [cameraId, setCameraId] = useState("");
   const [loading, setLoading] = useState(false);
@@ -57,8 +66,10 @@ const PostEventService = memo(() => {
   }, []);
 
   const resetForm = useCallback(() => {
-    setSelectedFile(null);
-    setPreviewUrl(null);
+    setImageFile(null);
+    setImagePreview(null);
+    setVideoFile(null);
+    setVideoPreview(null);
     setResult(null);
     setError(null);
     setJobId(null);
@@ -251,13 +262,11 @@ const PostEventService = memo(() => {
 
   const switchToImage = useCallback(() => {
     setActiveTab("image");
-    resetForm();
-  }, [resetForm]);
+  }, []);
 
   const switchToVideo = useCallback(() => {
     setActiveTab("video");
-    resetForm();
-  }, [resetForm]);
+  }, []);
 
   return (
     <>
@@ -334,7 +343,12 @@ const PostEventService = memo(() => {
                 {formatFileSize(selectedFile.size)}
               </p>
               <button
-                onClick={resetForm}
+                onClick={() => {
+                  setSelectedFile(null);
+                  setPreviewUrl(null);
+                  // Open file explorer immediately
+                  setTimeout(() => fileInputRef.current?.click(), 0);
+                }}
                 disabled={loading}
                 className="text-cyan-400 hover:text-cyan-300 text-sm underline disabled:opacity-50"
               >
@@ -355,7 +369,11 @@ const PostEventService = memo(() => {
                 </div>
               </div>
               <button
-                onClick={resetForm}
+                onClick={() => {
+                  setSelectedFile(null);
+                  setPreviewUrl(null);
+                  setTimeout(() => fileInputRef.current?.click(), 0);
+                }}
                 disabled={loading}
                 className="text-cyan-400 hover:text-cyan-300 text-sm underline disabled:opacity-50"
               >
@@ -380,6 +398,7 @@ const PostEventService = memo(() => {
                     browse files
                   </span>
                   <input
+                    ref={fileInputRef}
                     type="file"
                     className="hidden"
                     accept={

@@ -63,9 +63,6 @@ export default function VideoModal({ isOpen, onClose, onReopen, segment, segment
         <div className="flex items-center justify-between px-4 py-3 bg-slate-800 border-b border-white/10">
           <div>
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <span className="w-5 h-5 flex items-center justify-center bg-gradient-to-br from-blue-600 to-cyan-600 rounded text-xs">
-                {segmentIndex}
-              </span>
               Segment {segmentIndex}
             </h3>
             <div className="flex items-center gap-3 text-xs text-slate-400 mt-0.5">
