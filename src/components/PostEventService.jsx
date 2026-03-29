@@ -1,4 +1,4 @@
-import { useState, useCallback, memo } from "react";
+import { useState, useCallback, useRef, memo } from "react";
 import {
   Upload,
   Image as ImageIcon,
@@ -25,8 +25,17 @@ import { logger } from "../utils/logger";
 
 const PostEventService = memo(() => {
   const [activeTab, setActiveTab] = useState("image");
-  const [selectedFile, setSelectedFile] = useState(null);
-  const [previewUrl, setPreviewUrl] = useState(null);
+  const fileInputRef = useRef(null);
+  const [imageFile, setImageFile] = useState(null);
+  const [imagePreview, setImagePreview] = useState(null);
+  const [videoFile, setVideoFile] = useState(null);
+  const [videoPreview, setVideoPreview] = useState(null);
+
+  // Derive current file/preview from active tab
+  const selectedFile = activeTab === "image" ? imageFile : videoFile;
+  const previewUrl = activeTab === "image" ? imagePreview : videoPreview;
+  const setSelectedFile = activeTab === "image" ? setImageFile : setVideoFile;
+  const setPreviewUrl = activeTab === "image" ? setImagePreview : setVideoPreview;
   const [userId, setUserId] = useState("");
   const [cameraId, setCameraId] = useState("");
   const [loading, setLoading] = useState(false);
@@ -49,13 +58,18 @@ const PostEventService = memo(() => {
 
   const closeVideoModal = useCallback(() => {
     setModalOpen(false);
-    setSelectedSegment(null);
-    setSelectedSegmentIndex(null);
+    // Don't clear segment data — PiP may still be using the video element
+  }, []);
+
+  const reopenVideoModal = useCallback(() => {
+    setModalOpen(true);
   }, []);
 
   const resetForm = useCallback(() => {
-    setSelectedFile(null);
-    setPreviewUrl(null);
+    setImageFile(null);
+    setImagePreview(null);
+    setVideoFile(null);
+    setVideoPreview(null);
     setResult(null);
     setError(null);
     setJobId(null);
@@ -248,13 +262,11 @@ const PostEventService = memo(() => {
 
   const switchToImage = useCallback(() => {
     setActiveTab("image");
-    resetForm();
-  }, [resetForm]);
+  }, []);
 
   const switchToVideo = useCallback(() => {
     setActiveTab("video");
-    resetForm();
-  }, [resetForm]);
+  }, []);
 
   return (
     <>
@@ -264,11 +276,10 @@ const PostEventService = memo(() => {
           <button
             onClick={switchToImage}
             disabled={loading}
-            className={`flex items-center gap-2 px-6 py-3 rounded-lg font-semibold transition-all duration-300 ${
-              activeTab === "image"
+            className={`flex items-center gap-2 px-6 py-3 rounded-lg font-semibold transition-all duration-300 ${activeTab === "image"
                 ? "bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-lg"
                 : "text-cyan-500 hover:text-white"
-            } ${loading ? "opacity-50 cursor-not-allowed" : ""}`}
+              } ${loading ? "opacity-50 cursor-not-allowed" : ""}`}
           >
             <ImageIcon className="w-5 h-5" />
             Image Upload
@@ -276,11 +287,10 @@ const PostEventService = memo(() => {
           <button
             onClick={switchToVideo}
             disabled={loading}
-            className={`flex items-center gap-2 px-6 py-3 rounded-lg font-semibold transition-all duration-300 ${
-              activeTab === "video"
+            className={`flex items-center gap-2 px-6 py-3 rounded-lg font-semibold transition-all duration-300 ${activeTab === "video"
                 ? "bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-lg"
                 : "text-cyan-500 hover:text-white"
-            } ${loading ? "opacity-50 cursor-not-allowed" : ""}`}
+              } ${loading ? "opacity-50 cursor-not-allowed" : ""}`}
           >
             <Video className="w-5 h-5" />
             Video Upload
@@ -313,11 +323,10 @@ const PostEventService = memo(() => {
         <div
           onDrop={handleDrop}
           onDragOver={handleDragOver}
-          className={`border-2 border-dashed rounded-xl p-12 text-center transition-all duration-300 ${
-            selectedFile
+          className={`border-2 border-dashed rounded-xl p-12 text-center transition-all duration-300 ${selectedFile
               ? "border-cyan-500 bg-cyan-500/5"
               : "border-slate-700 hover:border-cyan-500/50 bg-slate-900/30"
-          } ${validationErrors.file ? "border-red-500/50" : ""}`}
+            } ${validationErrors.file ? "border-red-500/50" : ""}`}
         >
           {previewUrl && activeTab === "image" ? (
             <div className="space-y-4">
@@ -331,7 +340,15 @@ const PostEventService = memo(() => {
                 {formatFileSize(selectedFile.size)}
               </p>
               <button
-                onClick={resetForm}
+                onClick={() => {
+                  setSelectedFile(null);
+                  setPreviewUrl(null);
+                  setError(null);
+                  setResult(null);
+                  setValidationErrors({});
+                  // Open file explorer immediately
+                  setTimeout(() => fileInputRef.current?.click(), 0);
+                }}
                 disabled={loading}
                 className="text-cyan-400 hover:text-cyan-300 text-sm underline disabled:opacity-50"
               >
@@ -352,7 +369,14 @@ const PostEventService = memo(() => {
                 </div>
               </div>
               <button
-                onClick={resetForm}
+                onClick={() => {
+                  setSelectedFile(null);
+                  setPreviewUrl(null);
+                  setError(null);
+                  setResult(null);
+                  setValidationErrors({});
+                  setTimeout(() => fileInputRef.current?.click(), 0);
+                }}
                 disabled={loading}
                 className="text-cyan-400 hover:text-cyan-300 text-sm underline disabled:opacity-50"
               >
@@ -370,13 +394,17 @@ const PostEventService = memo(() => {
               </div>
               <div>
                 <p className="text-white font-semibold mb-2">
-                  Drop your {activeTab} here or
+                  Drop your {activeTab} here
+                </p>
+                <p className="text-white font-semibold mb-2">
+                  or
                 </p>
                 <label className="cursor-pointer">
                   <span className="text-cyan-400 hover:text-cyan-300 underline">
                     browse files
                   </span>
                   <input
+                    ref={fileInputRef}
                     type="file"
                     className="hidden"
                     accept={
@@ -419,11 +447,10 @@ const PostEventService = memo(() => {
                 }}
                 placeholder="Enter user ID"
                 disabled={loading}
-                className={`w-full px-4 py-3 bg-slate-900/50 border rounded-lg text-white placeholder-slate-500 focus:outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
-                  validationErrors.userId
+                className={`w-full px-4 py-3 bg-slate-900/50 border rounded-lg text-white placeholder-slate-500 focus:outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${validationErrors.userId
                     ? "border-red-500 focus:border-red-500"
                     : "border-slate-700 focus:border-cyan-500"
-                }`}
+                  }`}
               />
               {validationErrors.userId && (
                 <p className="mt-1 text-xs text-red-400 flex items-center gap-1">
@@ -451,11 +478,10 @@ const PostEventService = memo(() => {
                 }}
                 placeholder="Enter camera ID"
                 disabled={loading}
-                className={`w-full px-4 py-3 bg-slate-900/50 border rounded-lg text-white placeholder-slate-500 focus:outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
-                  validationErrors.cameraId
+                className={`w-full px-4 py-3 bg-slate-900/50 border rounded-lg text-white placeholder-slate-500 focus:outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${validationErrors.cameraId
                     ? "border-red-500 focus:border-red-500"
                     : "border-slate-700 focus:border-cyan-500"
-                }`}
+                  }`}
               />
               {validationErrors.cameraId && (
                 <p className="mt-1 text-xs text-red-400 flex items-center gap-1">
@@ -471,11 +497,10 @@ const PostEventService = memo(() => {
         <button
           onClick={handleUpload}
           disabled={loading || !selectedFile}
-          className={`w-full mt-6 px-6 py-4 rounded-lg font-semibold flex items-center justify-center gap-2 transition-all duration-300 ${
-            loading || !selectedFile
+          className={`w-full mt-6 px-6 py-4 rounded-lg font-semibold flex items-center justify-center gap-2 transition-all duration-300 ${loading || !selectedFile
               ? "bg-slate-700 text-slate-500 cursor-not-allowed"
               : "bg-gradient-to-r from-blue-600 to-cyan-600 text-white hover:shadow-xl hover:scale-[1.02]"
-          }`}
+            }`}
         >
           {loading ? (
             <>
@@ -555,10 +580,6 @@ const PostEventService = memo(() => {
                             <span className="text-xs font-mono text-cyan-400">
                               Segment {index + 1}
                             </span>
-                            <span className="text-xs text-slate-400">
-                              {segment.startTime?.toFixed(2)}s -{" "}
-                              {segment.endTime?.toFixed(2)}s
-                            </span>
                           </div>
                           {/* {segment.s3Url && (
                             <a
@@ -580,11 +601,6 @@ const PostEventService = memo(() => {
                               <Video className="w-4 h-4 group-hover:scale-110 transition-transform" />
                               <span>Watch Video with Detections</span>
                             </button>
-                          )}
-                          {segment.boxes && segment.boxes.length > 0 && (
-                            <p className="text-xs text-slate-400 mt-2">
-                              Bounding Boxes: {segment.boxes.length} frames tracked
-                            </p>
                           )}
                         </div>
                       ))}
@@ -636,6 +652,7 @@ const PostEventService = memo(() => {
       <VideoModal
         isOpen={modalOpen}
         onClose={closeVideoModal}
+        onReopen={reopenVideoModal}
         segment={selectedSegment}
         segmentIndex={selectedSegmentIndex}
       />
