@@ -201,12 +201,6 @@ const ProcessingStatusService = memo(() => {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold text-white mb-2">Processing Status</h2>
-          <p className="text-slate-400">
-            Monitor all video processing jobs in real-time
-          </p>
-        </div>
         {videos.length > 0 && (
           <button
             onClick={handleRefresh}

@@ -127,14 +127,13 @@ const ServiceSidebar = memo(({ isOpen, onClose, onServiceSelect, currentService 
       />
 
       {/* Sidebar */}
-      <div className="fixed top-0 left-0 h-full w-80 bg-slate-900/95 backdrop-blur-xl border-r border-white/10 z-50 transform transition-transform duration-300 ease-in-out">
+      <div className="fixed top-0 left-0 h-full w-80 bg-slate-900/95 backdrop-blur-xl border-r border-white/10 shadow-2xl z-50 transform transition-transform duration-300 ease-in-out animate-slideInLeft">
         <div className="flex flex-col h-full">
           {/* Header */}
           <div className="p-6 border-b border-white/10">
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h2 className="text-xl font-bold text-white">Services</h2>
-                <p className="text-xs text-slate-400 mt-1">Select a service</p>
               </div>
               <button
                 onClick={onClose}
@@ -217,8 +216,7 @@ const ServiceSidebar = memo(({ isOpen, onClose, onServiceSelect, currentService 
           {/* Footer */}
           <div className="p-4 border-t border-white/10">
             <div className="text-xs text-slate-500 text-center">
-              <p>CORT-ai Web Service</p>
-              <p className="mt-1">Version 1.0.0</p>
+              <p>CORT-ai</p>
             </div>
           </div>
         </div>
