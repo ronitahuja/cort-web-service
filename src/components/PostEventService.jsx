@@ -276,11 +276,10 @@ const PostEventService = memo(() => {
           <button
             onClick={switchToImage}
             disabled={loading}
-            className={`flex items-center gap-2 px-6 py-3 rounded-lg font-semibold transition-all duration-300 ${
-              activeTab === "image"
+            className={`flex items-center gap-2 px-6 py-3 rounded-lg font-semibold transition-all duration-300 ${activeTab === "image"
                 ? "bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-lg"
                 : "text-cyan-500 hover:text-white"
-            } ${loading ? "opacity-50 cursor-not-allowed" : ""}`}
+              } ${loading ? "opacity-50 cursor-not-allowed" : ""}`}
           >
             <ImageIcon className="w-5 h-5" />
             Image Upload
@@ -288,11 +287,10 @@ const PostEventService = memo(() => {
           <button
             onClick={switchToVideo}
             disabled={loading}
-            className={`flex items-center gap-2 px-6 py-3 rounded-lg font-semibold transition-all duration-300 ${
-              activeTab === "video"
+            className={`flex items-center gap-2 px-6 py-3 rounded-lg font-semibold transition-all duration-300 ${activeTab === "video"
                 ? "bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-lg"
                 : "text-cyan-500 hover:text-white"
-            } ${loading ? "opacity-50 cursor-not-allowed" : ""}`}
+              } ${loading ? "opacity-50 cursor-not-allowed" : ""}`}
           >
             <Video className="w-5 h-5" />
             Video Upload
@@ -325,11 +323,10 @@ const PostEventService = memo(() => {
         <div
           onDrop={handleDrop}
           onDragOver={handleDragOver}
-          className={`border-2 border-dashed rounded-xl p-12 text-center transition-all duration-300 ${
-            selectedFile
+          className={`border-2 border-dashed rounded-xl p-12 text-center transition-all duration-300 ${selectedFile
               ? "border-cyan-500 bg-cyan-500/5"
               : "border-slate-700 hover:border-cyan-500/50 bg-slate-900/30"
-          } ${validationErrors.file ? "border-red-500/50" : ""}`}
+            } ${validationErrors.file ? "border-red-500/50" : ""}`}
         >
           {previewUrl && activeTab === "image" ? (
             <div className="space-y-4">
@@ -346,6 +343,9 @@ const PostEventService = memo(() => {
                 onClick={() => {
                   setSelectedFile(null);
                   setPreviewUrl(null);
+                  setError(null);
+                  setResult(null);
+                  setValidationErrors({});
                   // Open file explorer immediately
                   setTimeout(() => fileInputRef.current?.click(), 0);
                 }}
@@ -372,6 +372,9 @@ const PostEventService = memo(() => {
                 onClick={() => {
                   setSelectedFile(null);
                   setPreviewUrl(null);
+                  setError(null);
+                  setResult(null);
+                  setValidationErrors({});
                   setTimeout(() => fileInputRef.current?.click(), 0);
                 }}
                 disabled={loading}
@@ -391,7 +394,10 @@ const PostEventService = memo(() => {
               </div>
               <div>
                 <p className="text-white font-semibold mb-2">
-                  Drop your {activeTab} here or
+                  Drop your {activeTab} here
+                </p>
+                <p className="text-white font-semibold mb-2">
+                  or
                 </p>
                 <label className="cursor-pointer">
                   <span className="text-cyan-400 hover:text-cyan-300 underline">
@@ -441,11 +447,10 @@ const PostEventService = memo(() => {
                 }}
                 placeholder="Enter user ID"
                 disabled={loading}
-                className={`w-full px-4 py-3 bg-slate-900/50 border rounded-lg text-white placeholder-slate-500 focus:outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
-                  validationErrors.userId
+                className={`w-full px-4 py-3 bg-slate-900/50 border rounded-lg text-white placeholder-slate-500 focus:outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${validationErrors.userId
                     ? "border-red-500 focus:border-red-500"
                     : "border-slate-700 focus:border-cyan-500"
-                }`}
+                  }`}
               />
               {validationErrors.userId && (
                 <p className="mt-1 text-xs text-red-400 flex items-center gap-1">
@@ -473,11 +478,10 @@ const PostEventService = memo(() => {
                 }}
                 placeholder="Enter camera ID"
                 disabled={loading}
-                className={`w-full px-4 py-3 bg-slate-900/50 border rounded-lg text-white placeholder-slate-500 focus:outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
-                  validationErrors.cameraId
+                className={`w-full px-4 py-3 bg-slate-900/50 border rounded-lg text-white placeholder-slate-500 focus:outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${validationErrors.cameraId
                     ? "border-red-500 focus:border-red-500"
                     : "border-slate-700 focus:border-cyan-500"
-                }`}
+                  }`}
               />
               {validationErrors.cameraId && (
                 <p className="mt-1 text-xs text-red-400 flex items-center gap-1">
@@ -493,11 +497,10 @@ const PostEventService = memo(() => {
         <button
           onClick={handleUpload}
           disabled={loading || !selectedFile}
-          className={`w-full mt-6 px-6 py-4 rounded-lg font-semibold flex items-center justify-center gap-2 transition-all duration-300 ${
-            loading || !selectedFile
+          className={`w-full mt-6 px-6 py-4 rounded-lg font-semibold flex items-center justify-center gap-2 transition-all duration-300 ${loading || !selectedFile
               ? "bg-slate-700 text-slate-500 cursor-not-allowed"
               : "bg-gradient-to-r from-blue-600 to-cyan-600 text-white hover:shadow-xl hover:scale-[1.02]"
-          }`}
+            }`}
         >
           {loading ? (
             <>
@@ -578,7 +581,7 @@ const PostEventService = memo(() => {
                               Segment {index + 1}
                             </span>
                             <span className="text-xs text-slate-400">
-                              {(() => { const f = (t) => { const h = Math.floor(t/3600); const m = Math.floor((t%3600)/60); const s = Math.floor(t%60); return `${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`; }; return `${f(segment.startTime)} - ${f(segment.endTime)}`; })()}
+                              {(() => { const f = (t) => { const h = Math.floor(t / 3600); const m = Math.floor((t % 3600) / 60); const s = Math.floor(t % 60); return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`; }; return `${f(segment.startTime)} - ${f(segment.endTime)}`; })()}
                             </span>
                           </div>
                           {/* {segment.s3Url && (

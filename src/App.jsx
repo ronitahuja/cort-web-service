@@ -21,6 +21,25 @@ function App() {
   const [currentService, setCurrentService] = useState("post-event");
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
+  const serviceInfo = {
+    "pre-event": {
+      name: "Pre Event Service",
+      description: "Upload and process videos before events to prepare for real-time analysis",
+    },
+    "post-event": {
+      name: "Post Event Analysis",
+      description: "Upload images or videos for AI-powered forensic analysis",
+    },
+    "processing-status": {
+      name: "Processing Status",
+      description: "Monitor video processing jobs and track analysis progress",
+    },
+    "video-library": {
+      name: "Video Library",
+      description: "View and manage your uploaded and processed videos",
+    },
+  };
+
   const handleServiceSelect = useCallback((serviceId) => {
     setCurrentService(serviceId);
   }, []);
@@ -70,6 +89,7 @@ function App() {
               />
               <div>
                 <h1 className="text-2xl font-bold text-white">CORT-ai</h1>
+                <p className="text-l text-slate-400 mt-0">Forensic Intelligence</p>
               </div>
             </div>
           </div>
@@ -77,6 +97,12 @@ function App() {
 
         {/* Main Content - Lazy loaded with error boundary */}
         <main className="relative z-10 max-w-7xl mx-auto px-6 py-12">
+          {/* Service Title & Description */}
+          <div className="mb-8">
+            <h2 className="text-3xl font-bold text-white">{serviceInfo[currentService]?.name}</h2>
+            <p className="text-slate-400 mt-1">{serviceInfo[currentService]?.description}</p>
+          </div>
+
           <Suspense fallback={<LoadingFallback />}>
             <ErrorBoundary>
               <div style={{ display: currentService === 'post-event' ? 'block' : 'none' }}>

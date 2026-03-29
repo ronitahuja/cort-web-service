@@ -134,7 +134,6 @@ const ServiceSidebar = memo(({ isOpen, onClose, onServiceSelect, currentService 
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h2 className="text-xl font-bold text-white">Services</h2>
-                <p className="text-xs text-slate-400 mt-1">Select a service</p>
               </div>
               <button
                 onClick={onClose}
