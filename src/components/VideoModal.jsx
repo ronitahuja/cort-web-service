@@ -68,7 +68,7 @@ export default function VideoModal({ isOpen, onClose, onReopen, segment, segment
             <div className="flex items-center gap-3 text-xs text-slate-400 mt-0.5">
               <span className="flex items-center gap-1">
                 <div className="w-1.5 h-1.5 bg-cyan-500 rounded-full animate-pulse" />
-                {formatTime(segment.startTime)} – {formatTime(segment.endTime)}
+                {Array.isArray(segment.startTime) ? `${segment.startTime.length} matches` : `${formatTime(segment.startTime)} – ${formatTime(segment.endTime)}`}
               </span>
             </div>
           </div>

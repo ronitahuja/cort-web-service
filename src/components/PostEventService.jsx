@@ -580,9 +580,6 @@ const PostEventService = memo(() => {
                             <span className="text-xs font-mono text-cyan-400">
                               Segment {index + 1}
                             </span>
-                            <span className="text-xs text-slate-400">
-                              {(() => { const f = (t) => { const h = Math.floor(t / 3600); const m = Math.floor((t % 3600) / 60); const s = Math.floor(t % 60); return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`; }; return `${f(segment.startTime)} - ${f(segment.endTime)}`; })()}
-                            </span>
                           </div>
                           {/* {segment.s3Url && (
                             <a

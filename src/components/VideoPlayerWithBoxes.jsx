@@ -63,7 +63,9 @@ export default function VideoPlayerWithBoxes({
   useEffect(() => {
     const video  = videoRef.current;
     const canvas = canvasRef.current;
-    if (!video || !canvas || !boxes?.length) return;
+    
+    const normalizedBoxes = Array.isArray(boxes) ? boxes.flat(Infinity) : [];
+    if (!video || !canvas || normalizedBoxes.length === 0) return;
 
     const ctx = canvas.getContext("2d");
     let animId;
@@ -129,7 +131,7 @@ export default function VideoPlayerWithBoxes({
       const t = video.currentTime;
       const currentFrame = Math.round(t * fps);
 
-      boxes.forEach((box) => {
+      normalizedBoxes.forEach((box) => {
         if (!box || typeof box !== "object") return;
         const { frame: f, x1, y1, x2, y2 } = box;
         if (Math.abs(f - currentFrame) > 0) return; // 0 represents 0 frames from past and future
@@ -282,9 +284,17 @@ export default function VideoPlayerWithBoxes({
   };
 
   const pct  = duration > 0 ? (currentTime / duration) * 100 : 0;
-  const segS = duration > 0 ? (startTime / duration) * 100 : 0;
-  const segE = duration > 0 && endTime ? (endTime / duration) * 100 : 100;
   const hovP = hoveredTime && duration > 0 ? (hoveredTime / duration) * 100 : null;
+
+  const getHighlights = () => {
+    if (Array.isArray(startTime) && Array.isArray(endTime)) {
+      return startTime.map((s, i) => ({ s, e: endTime[i] }));
+    } else if (startTime > 0 || endTime) {
+      return [{ s: startTime, e: endTime }];
+    }
+    return [];
+  };
+  const highlights = getHighlights();
 
   return (
     <div
@@ -348,10 +358,17 @@ export default function VideoPlayerWithBoxes({
             }}
             onMouseLeave={() => setHoveredTime(null)}
           >
-            <div
-              className="absolute h-full bg-yellow-400/30 rounded-full"
-              style={{ left: `${segS}%`, width: `${segE - segS}%` }}
-            />
+            {highlights.map((h, i) => {
+              const hs = duration > 0 ? (h.s / duration) * 100 : 0;
+              const he = duration > 0 && h.e ? (h.e / duration) * 100 : 100;
+              return (
+                <div
+                  key={i}
+                  className="absolute h-full bg-yellow-400/30 rounded-full"
+                  style={{ left: `${hs}%`, width: `${Math.max(0, he - hs)}%` }}
+                />
+              );
+            })}
             <div className="absolute h-full bg-red-500 rounded-full" style={{ width: `${pct}%` }} />
             {hovP !== null && (
               <div
@@ -391,9 +408,11 @@ export default function VideoPlayerWithBoxes({
 
             <span className="flex-1 text-xs text-white/70 ml-1">
               {fmt(currentTime)} / {fmt(duration)}
-              {(startTime > 0 || endTime) && (
+              {highlights.length > 0 && (
                 <span className="ml-2 text-yellow-400">
-                  • {fmt(startTime)}–{fmt(endTime || duration)}
+                  • {highlights.length === 1 
+                      ? `${fmt(highlights[0].s)}–${fmt(highlights[0].e || duration)}`
+                      : `${highlights.length} matches`}
                 </span>
               )}
             </span>
