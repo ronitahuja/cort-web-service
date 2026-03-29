@@ -22,7 +22,6 @@ const ProcessingStatusService = memo(() => {
   const pollingIntervalRef = useRef(null);
   const isMountedRef = useRef(true);
 
-  // Fetch jobs from backend when component mounts
   useEffect(() => {
     isMountedRef.current = true;
 
@@ -63,7 +62,6 @@ const ProcessingStatusService = memo(() => {
     };
   }, []);
 
-  // Memoize processing videos (videos that are not in final state)
   const processingVideos = useMemo(() => {
     return videos.filter(
       (video) =>
@@ -72,9 +70,7 @@ const ProcessingStatusService = memo(() => {
     );
   }, [videos]);
 
-  // Auto-poll videos that are in processing state
   useEffect(() => {
-    // Clear existing interval
     if (pollingIntervalRef.current) {
       clearInterval(pollingIntervalRef.current);
     }
@@ -86,7 +82,6 @@ const ProcessingStatusService = memo(() => {
     pollingIntervalRef.current = setInterval(async () => {
       if (!isMountedRef.current) return;
 
-      // Poll all processing videos
       for (const video of processingVideos) {
         if (!isMountedRef.current) break;
 
@@ -97,7 +92,6 @@ const ProcessingStatusService = memo(() => {
             const newStatus = response.data.job_status;
             const updatedAt = new Date().toISOString();
             
-            // Update status in local state only if changed
             if (newStatus !== video.status) {
               setVideos(prevVideos =>
                 prevVideos.map((v) =>
@@ -146,30 +140,30 @@ const ProcessingStatusService = memo(() => {
   const getStatusIcon = useCallback((status) => {
     switch (status) {
       case "PROCESSED":
-        return <CheckCircle className="w-5 h-5 text-green-400" />;
+        return <CheckCircle className="w-4 h-4 text-emerald-400" />;
       case "FAILED":
-        return <XCircle className="w-5 h-5 text-red-400" />;
+        return <XCircle className="w-4 h-4 text-red-400" />;
       case "PROCESSING":
-        return <Loader2 className="w-5 h-5 text-yellow-400 animate-spin" />;
+        return <Loader2 className="w-4 h-4 text-amber-400 animate-spin" />;
       case "PENDING":
-        return <Clock className="w-5 h-5 text-blue-400" />;
+        return <Clock className="w-4 h-4 text-brand-400" />;
       default:
-        return <AlertCircle className="w-5 h-5 text-slate-400" />;
+        return <AlertCircle className="w-4 h-4 text-slate-400" />;
     }
   }, []);
 
-  const getStatusColor = useCallback((status) => {
+  const getStatusStyle = useCallback((status) => {
     switch (status) {
       case "PROCESSED":
-        return "text-green-400 bg-green-400/10 border-green-400/30";
+        return { color: '#34d399', background: 'rgba(34, 197, 94, 0.06)', border: '1px solid rgba(34, 197, 94, 0.15)' };
       case "FAILED":
-        return "text-red-400 bg-red-400/10 border-red-400/30";
+        return { color: '#f87171', background: 'rgba(239, 68, 68, 0.06)', border: '1px solid rgba(239, 68, 68, 0.15)' };
       case "PROCESSING":
-        return "text-yellow-400 bg-yellow-400/10 border-yellow-400/30";
+        return { color: '#fbbf24', background: 'rgba(245, 158, 11, 0.06)', border: '1px solid rgba(245, 158, 11, 0.15)' };
       case "PENDING":
-        return "text-blue-400 bg-blue-400/10 border-blue-400/30";
+        return { color: '#60a5fa', background: 'rgba(59, 108, 247, 0.06)', border: '1px solid rgba(59, 108, 247, 0.15)' };
       default:
-        return "text-slate-400 bg-slate-400/10 border-slate-400/30";
+        return { color: '#94a3b8', background: 'rgba(148, 163, 184, 0.06)', border: '1px solid rgba(148, 163, 184, 0.15)' };
     }
   }, []);
 
@@ -192,18 +186,20 @@ const ProcessingStatusService = memo(() => {
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-12 w-12 border-2 border-cyan-500 border-t-transparent"></div>
+        <div className="relative">
+          <div className="w-12 h-12 rounded-full border-2 border-brand-500/20 border-t-brand-500 animate-spin"></div>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-fade-in">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-white mb-2">Processing Status</h2>
-          <p className="text-slate-400">
+          <h2 className="text-2xl font-bold text-white tracking-tight">Processing Status</h2>
+          <p className="text-sm text-slate-500 mt-1">
             Monitor all video processing jobs in real-time
           </p>
         </div>
@@ -211,7 +207,8 @@ const ProcessingStatusService = memo(() => {
           <button
             onClick={handleRefresh}
             disabled={refreshing}
-            className="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg transition-colors disabled:opacity-50"
+            className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium text-slate-300 hover:text-white transition-all disabled:opacity-50"
+            style={{ background: 'rgba(59, 108, 247, 0.06)', border: '1px solid rgba(59, 108, 247, 0.1)' }}
             aria-label="Refresh status"
           >
             <RefreshCw
@@ -224,93 +221,70 @@ const ProcessingStatusService = memo(() => {
 
       {/* Error Message */}
       {error && (
-        <div className="p-4 bg-red-500/10 border border-red-500/50 rounded-lg flex items-start gap-3">
-          <XCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
+        <div className="p-4 rounded-xl flex items-start gap-3" style={{ background: 'rgba(239, 68, 68, 0.06)', border: '1px solid rgba(239, 68, 68, 0.15)' }}>
+          <XCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
           <div>
-            <p className="font-semibold text-red-400">Error</p>
-            <p className="text-sm text-red-300">{error}</p>
+            <p className="font-semibold text-red-400 text-sm">Error</p>
+            <p className="text-sm text-red-300/80 mt-0.5">{error}</p>
           </div>
         </div>
       )}
 
       {/* Status Summary Cards */}
       {videos.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="glass-card p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-blue-500/10 rounded-lg">
-                <Film className="w-5 h-5 text-blue-400" />
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+          {[
+            { label: "Total Videos", count: videos.length, icon: Film, color: "brand" },
+            { label: "Processing", count: processingVideos.length, icon: Loader2, color: "amber", spinning: true },
+            { label: "Processed", count: videos.filter(v => v.status === "PROCESSED").length, icon: CheckCircle, color: "emerald" },
+            { label: "Failed", count: videos.filter(v => v.status === "FAILED").length, icon: XCircle, color: "red" },
+          ].map((card) => {
+            const Icon = card.icon;
+            const colorMap = {
+              brand: { bg: 'rgba(59, 108, 247, 0.06)', iconColor: 'text-brand-400' },
+              amber: { bg: 'rgba(245, 158, 11, 0.06)', iconColor: 'text-amber-400' },
+              emerald: { bg: 'rgba(34, 197, 94, 0.06)', iconColor: 'text-emerald-400' },
+              red: { bg: 'rgba(239, 68, 68, 0.06)', iconColor: 'text-red-400' },
+            };
+            const c = colorMap[card.color];
+            return (
+              <div key={card.label} className="glass-card p-4">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 rounded-lg" style={{ background: c.bg }}>
+                    <Icon className={`w-4.5 h-4.5 ${c.iconColor} ${card.spinning ? 'animate-spin' : ''}`} />
+                  </div>
+                  <div>
+                    <p className="text-xs text-slate-500 font-medium">{card.label}</p>
+                    <p className="text-xl font-bold text-white">{card.count}</p>
+                  </div>
+                </div>
               </div>
-              <div>
-                <p className="text-sm text-slate-400">Total Videos</p>
-                <p className="text-2xl font-bold text-white">{videos.length}</p>
-              </div>
-            </div>
-          </div>
-          
-          <div className="glass-card p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-yellow-500/10 rounded-lg">
-                <Loader2 className="w-5 h-5 text-yellow-400 animate-spin" />
-              </div>
-              <div>
-                <p className="text-sm text-slate-400">Processing</p>
-                <p className="text-2xl font-bold text-white">{processingVideos.length}</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="glass-card p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-green-500/10 rounded-lg">
-                <CheckCircle className="w-5 h-5 text-green-400" />
-              </div>
-              <div>
-                <p className="text-sm text-slate-400">Processed</p>
-                <p className="text-2xl font-bold text-white">
-                  {videos.filter(v => v.status === "PROCESSED").length}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="glass-card p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-red-500/10 rounded-lg">
-                <XCircle className="w-5 h-5 text-red-400" />
-              </div>
-              <div>
-                <p className="text-sm text-slate-400">Failed</p>
-                <p className="text-2xl font-bold text-white">
-                  {videos.filter(v => v.status === "FAILED").length}
-                </p>
-              </div>
-            </div>
-          </div>
+            );
+          })}
         </div>
       )}
 
       {/* Videos List */}
       {videos.length === 0 ? (
-        <div className="glass-card p-12 text-center">
-          <div className="w-20 h-20 mx-auto bg-gradient-to-br from-blue-600 to-cyan-600 rounded-full flex items-center justify-center mb-6">
-            <Activity className="w-10 h-10 text-white" />
+        <div className="glass-card p-14 text-center">
+          <div className="w-16 h-16 mx-auto rounded-xl flex items-center justify-center mb-5" style={{ background: 'linear-gradient(135deg, rgba(59, 108, 247, 0.15), rgba(37, 80, 237, 0.1))', border: '1px solid rgba(59, 108, 247, 0.15)' }}>
+            <Activity className="w-8 h-8 text-brand-400" />
           </div>
           <h3 className="text-lg font-semibold text-white mb-2">
             No Processing Jobs Yet
           </h3>
-          <p className="text-slate-400">
+          <p className="text-sm text-slate-500">
             Upload videos in the Post Event service to track their processing status here
           </p>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-3">
           {videos.map((video) => (
             <VideoStatusCard
               key={video.jobId}
               video={video}
               getStatusIcon={getStatusIcon}
-              getStatusColor={getStatusColor}
+              getStatusStyle={getStatusStyle}
               formatTimestamp={formatTimestamp}
             />
           ))}
@@ -320,28 +294,30 @@ const ProcessingStatusService = memo(() => {
   );
 });
 
-// Memoized Video Status Card component
-const VideoStatusCard = memo(({ video, getStatusIcon, getStatusColor, formatTimestamp }) => {
+// Memoized Video Status Card
+const VideoStatusCard = memo(({ video, getStatusIcon, getStatusStyle, formatTimestamp }) => {
   const isProcessing = 
     video.status !== "PROCESSED" &&
     video.status !== "FAILED";
 
+  const statusStyle = getStatusStyle(video.status);
+
   return (
-    <div className="glass-card p-6 hover:border-cyan-500/30 transition-colors">
-      <div className="flex items-start justify-between mb-4">
-        <div className="flex items-start gap-4 flex-1">
-          <div className="p-3 bg-slate-800 rounded-lg">
-            <Film className="w-6 h-6 text-cyan-400" />
+    <div className="glass-card p-5 transition-all duration-200">
+      <div className="flex items-start justify-between mb-3">
+        <div className="flex items-start gap-3.5 flex-1">
+          <div className="p-2.5 rounded-xl" style={{ background: 'rgba(59, 108, 247, 0.06)', border: '1px solid rgba(59, 108, 247, 0.08)' }}>
+            <Film className="w-5 h-5 text-brand-400" />
           </div>
           <div className="flex-1 min-w-0">
-            <h3 className="text-lg font-semibold text-white mb-1 truncate">
+            <h3 className="text-base font-semibold text-white mb-0.5 truncate">
               {video.fileName || "Unknown"}
             </h3>
-            <p className="text-sm text-slate-400 font-mono truncate">
+            <p className="text-xs text-slate-500 font-mono truncate">
               Job ID: {video.jobId}
             </p>
             {video.cameraId && (
-              <p className="text-sm text-slate-400 mt-1">
+              <p className="text-xs text-slate-500 mt-0.5">
                 Camera: {video.cameraId}
               </p>
             )}
@@ -350,29 +326,28 @@ const VideoStatusCard = memo(({ video, getStatusIcon, getStatusColor, formatTime
 
         {/* Status Badge */}
         <div
-          className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border ${getStatusColor(
-            video.status
-          )}`}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold"
+          style={statusStyle}
         >
           {getStatusIcon(video.status)}
-          <span className="text-sm font-semibold">{video.status}</span>
+          <span>{video.status}</span>
         </div>
       </div>
 
       {/* Video Details */}
-      <div className="grid grid-cols-2 gap-4 mt-4 pt-4 border-t border-slate-700">
-        <div className="flex items-center gap-2 text-sm">
-          <Clock className="w-4 h-4 text-slate-400" />
-          <span className="text-slate-400">Created:</span>
-          <span className="text-white font-medium">
+      <div className="grid grid-cols-2 gap-4 mt-3 pt-3 divider">
+        <div className="flex items-center gap-2 text-xs">
+          <Clock className="w-3.5 h-3.5 text-slate-500" />
+          <span className="text-slate-500">Created:</span>
+          <span className="text-slate-300 font-medium">
             {formatTimestamp(video.timestamp)}
           </span>
         </div>
         {video.updatedAt && (
-          <div className="flex items-center gap-2 text-sm">
-            <Calendar className="w-4 h-4 text-slate-400" />
-            <span className="text-slate-400">Updated:</span>
-            <span className="text-white font-medium">
+          <div className="flex items-center gap-2 text-xs">
+            <Calendar className="w-3.5 h-3.5 text-slate-500" />
+            <span className="text-slate-500">Updated:</span>
+            <span className="text-slate-300 font-medium">
               {formatTimestamp(video.updatedAt)}
             </span>
           </div>
@@ -381,13 +356,16 @@ const VideoStatusCard = memo(({ video, getStatusIcon, getStatusColor, formatTime
 
       {/* Processing Progress */}
       {isProcessing && (
-        <div className="mt-4 pt-4 border-t border-slate-700">
-          <div className="flex items-center gap-2 text-sm text-slate-400 mb-2">
-            <Loader2 className="w-4 h-4 animate-spin" />
+        <div className="mt-3 pt-3 divider">
+          <div className="flex items-center gap-2 text-xs text-slate-500 mb-2">
+            <Loader2 className="w-3.5 h-3.5 animate-spin text-brand-400" />
             <span>Processing in progress...</span>
           </div>
-          <div className="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
-            <div className="h-full bg-gradient-to-r from-cyan-500 to-blue-600 rounded-full animate-pulse w-2/3" />
+          <div className="w-full rounded-full h-1 overflow-hidden" style={{ background: 'rgba(59, 108, 247, 0.08)' }}>
+            <div
+              className="h-full rounded-full animate-pulse w-2/3"
+              style={{ background: 'linear-gradient(90deg, #3b6cf7, #5c92ff)' }}
+            />
           </div>
         </div>
       )}

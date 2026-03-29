@@ -58,7 +58,6 @@ const PostEventService = memo(() => {
 
   const closeVideoModal = useCallback(() => {
     setModalOpen(false);
-    // Don't clear segment data — PiP may still be using the video element
   }, []);
 
   const reopenVideoModal = useCallback(() => {
@@ -88,7 +87,6 @@ const PostEventService = memo(() => {
       setResult(null);
       setValidationErrors({});
 
-      // Validate file type and size
       const validation =
         activeTab === "image"
           ? validateImageFile(file)
@@ -102,7 +100,6 @@ const PostEventService = memo(() => {
 
       setSelectedFile(file);
 
-      // Generate preview for images
       if (activeTab === "image") {
         const reader = new FileReader();
         reader.onloadend = () => {
@@ -137,7 +134,6 @@ const PostEventService = memo(() => {
     e.stopPropagation();
   }, []);
 
-
   const handleUpload = useCallback(async () => {
     if (!selectedFile) {
       setError("Please select a file first");
@@ -146,7 +142,6 @@ const PostEventService = memo(() => {
 
     const errors = {};
 
-    // Validate inputs
     if (activeTab === "image") {
       const userIdValidation = validateId(userId.trim());
       if (!userIdValidation.isValid) {
@@ -173,7 +168,6 @@ const PostEventService = memo(() => {
     setUploadPercentage(0);
 
     try {
-      // Step 1: Get presigned URL
       const presignedResponse = await apiService.getPresignedUrl();
 
       if (!presignedResponse.success) {
@@ -183,7 +177,6 @@ const PostEventService = memo(() => {
       const { url, key, bucket } = presignedResponse.data;
       logger.info("Got presigned URL for upload");
 
-      // Step 2: Upload file to S3
       setUploadProgress(`Uploading ${selectedFile.name}...`);
 
       const uploadResponse = await apiService.uploadFileToS3(
@@ -202,7 +195,6 @@ const PostEventService = memo(() => {
       setUploadProgress("Processing...");
       setUploadPercentage(100);
 
-      // Step 3: Process the uploaded file
       if (activeTab === "image") {
         const userIdValidation = validateId(userId.trim());
         const processResponse = await apiService.processImage({
@@ -262,58 +254,72 @@ const PostEventService = memo(() => {
 
   const switchToImage = useCallback(() => {
     setActiveTab("image");
+    setError(null);
+    setResult(null);
+    setValidationErrors({});
+    setUploadProgress(null);
+    setUploadPercentage(0);
   }, []);
 
   const switchToVideo = useCallback(() => {
     setActiveTab("video");
+    setError(null);
+    setResult(null);
+    setValidationErrors({});
+    setUploadProgress(null);
+    setUploadPercentage(0);
   }, []);
 
   return (
     <>
+      {/* Section Header */}
+      <div className="mb-8 animate-fade-in">
+        <h2 className="text-2xl font-bold text-white tracking-tight">Post Event Analysis</h2>
+        <p className="text-sm text-slate-500 mt-1">Upload images or videos for AI-powered forensic analysis</p>
+      </div>
+
       {/* Tab Selection */}
-      <div className="mb-8 flex justify-center">
-        <div className="inline-flex bg-slate-900/50 backdrop-blur-sm border border-white/10 rounded-lg p-1">
+      <div className="mb-8 flex justify-center animate-fade-in">
+        <div className="inline-flex p-1 rounded-xl" style={{ background: 'rgba(15, 23, 42, 0.5)', border: '1px solid rgba(59, 108, 247, 0.08)' }}>
           <button
             onClick={switchToImage}
             disabled={loading}
-            className={`flex items-center gap-2 px-6 py-3 rounded-lg font-semibold transition-all duration-300 ${
-              activeTab === "image"
-                ? "bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-lg"
-                : "text-cyan-500 hover:text-white"
-            } ${loading ? "opacity-50 cursor-not-allowed" : ""}`}
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-lg font-medium text-sm transition-all duration-200 ${activeTab === "image"
+                ? "btn-primary"
+                : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
+              } ${loading ? "opacity-50 cursor-not-allowed" : ""}`}
           >
-            <ImageIcon className="w-5 h-5" />
+            <ImageIcon className="w-4 h-4" />
             Image Upload
           </button>
           <button
             onClick={switchToVideo}
             disabled={loading}
-            className={`flex items-center gap-2 px-6 py-3 rounded-lg font-semibold transition-all duration-300 ${
-              activeTab === "video"
-                ? "bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-lg"
-                : "text-cyan-500 hover:text-white"
-            } ${loading ? "opacity-50 cursor-not-allowed" : ""}`}
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-lg font-medium text-sm transition-all duration-200 ${activeTab === "video"
+                ? "btn-primary"
+                : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
+              } ${loading ? "opacity-50 cursor-not-allowed" : ""}`}
           >
-            <Video className="w-5 h-5" />
+            <Video className="w-4 h-4" />
             Video Upload
           </button>
         </div>
       </div>
 
       {/* Upload Card */}
-      <div className="glass-card p-8 max-w-3xl mx-auto">
+      <div className="glass-card p-8 max-w-3xl mx-auto animate-slide-up">
         <div className="mb-6">
-          <h2 className="text-2xl font-bold text-white mb-2">
+          <h3 className="text-xl font-bold text-white mb-1.5 tracking-tight">
             {activeTab === "image"
               ? "Upload Image for Processing"
               : "Upload Video for Processing"}
-          </h2>
-          <p className="text-slate-400">
+          </h3>
+          <p className="text-sm text-slate-500">
             {activeTab === "image"
               ? "Upload an image to search for matching video segments"
               : "Upload a video to process and analyze"}
           </p>
-          <p className="text-xs text-slate-500 mt-2">
+          <p className="text-[11px] text-slate-600 mt-2 font-medium">
             Max size:{" "}
             {activeTab === "image"
               ? `${CONFIG.MAX_IMAGE_SIZE / (1024 * 1024)}MB`
@@ -325,20 +331,30 @@ const PostEventService = memo(() => {
         <div
           onDrop={handleDrop}
           onDragOver={handleDragOver}
-          className={`border-2 border-dashed rounded-xl p-12 text-center transition-all duration-300 ${
-            selectedFile
-              ? "border-cyan-500 bg-cyan-500/5"
-              : "border-slate-700 hover:border-cyan-500/50 bg-slate-900/30"
-          } ${validationErrors.file ? "border-red-500/50" : ""}`}
+          className={`rounded-xl p-10 text-center transition-all duration-300 ${selectedFile
+              ? ""
+              : "hover:border-brand-500/30"
+            } ${validationErrors.file ? "border-red-500/30" : ""}`}
+          style={{
+            border: `2px dashed ${selectedFile
+                ? 'rgba(59, 108, 247, 0.3)'
+                : validationErrors.file
+                  ? 'rgba(239, 68, 68, 0.3)'
+                  : 'rgba(59, 108, 247, 0.1)'
+              }`,
+            background: selectedFile
+              ? 'rgba(59, 108, 247, 0.03)'
+              : 'rgba(15, 23, 42, 0.3)',
+          }}
         >
           {previewUrl && activeTab === "image" ? (
             <div className="space-y-4">
               <img
                 src={previewUrl}
                 alt="Preview"
-                className="max-w-xs max-h-64 mx-auto rounded-lg border-2 border-cyan-500/50"
+                className="max-w-xs max-h-64 mx-auto rounded-lg ring-2 ring-brand-500/30"
               />
-              <p className="text-sm text-slate-400">{selectedFile.name}</p>
+              <p className="text-sm text-slate-300 font-medium">{selectedFile.name}</p>
               <p className="text-xs text-slate-500">
                 {formatFileSize(selectedFile.size)}
               </p>
@@ -346,11 +362,13 @@ const PostEventService = memo(() => {
                 onClick={() => {
                   setSelectedFile(null);
                   setPreviewUrl(null);
-                  // Open file explorer immediately
+                  setError(null);
+                  setResult(null);
+                  setValidationErrors({});
                   setTimeout(() => fileInputRef.current?.click(), 0);
                 }}
                 disabled={loading}
-                className="text-cyan-400 hover:text-cyan-300 text-sm underline disabled:opacity-50"
+                className="text-brand-400 hover:text-brand-300 text-sm font-medium disabled:opacity-50 transition-colors"
               >
                 Change File
               </button>
@@ -358,12 +376,14 @@ const PostEventService = memo(() => {
           ) : previewUrl && activeTab === "video" ? (
             <div className="space-y-4">
               <div className="flex flex-col items-center gap-4">
-                <Film className="w-16 h-16 text-cyan-500" />
+                <div className="p-4 rounded-xl" style={{ background: 'rgba(59, 108, 247, 0.08)' }}>
+                  <Film className="w-12 h-12 text-brand-400" />
+                </div>
                 <div>
                   <p className="text-white font-semibold">
                     {selectedFile.name}
                   </p>
-                  <p className="text-sm text-slate-400">
+                  <p className="text-sm text-slate-500">
                     {formatFileSize(selectedFile.size)}
                   </p>
                 </div>
@@ -372,46 +392,49 @@ const PostEventService = memo(() => {
                 onClick={() => {
                   setSelectedFile(null);
                   setPreviewUrl(null);
+                  setError(null);
+                  setResult(null);
+                  setValidationErrors({});
                   setTimeout(() => fileInputRef.current?.click(), 0);
                 }}
                 disabled={loading}
-                className="text-cyan-400 hover:text-cyan-300 text-sm underline disabled:opacity-50"
+                className="text-brand-400 hover:text-brand-300 text-sm font-medium disabled:opacity-50 transition-colors"
               >
                 Change File
               </button>
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="w-20 h-20 mx-auto bg-slate-800 rounded-full flex items-center justify-center">
+              <div className="w-16 h-16 mx-auto rounded-xl flex items-center justify-center" style={{ background: 'rgba(59, 108, 247, 0.06)', border: '1px solid rgba(59, 108, 247, 0.1)' }}>
                 {activeTab === "image" ? (
-                  <FileImage className="w-10 h-10 text-slate-500" />
+                  <FileImage className="w-7 h-7 text-slate-500" />
                 ) : (
-                  <Film className="w-10 h-10 text-slate-500" />
+                  <Film className="w-7 h-7 text-slate-500" />
                 )}
               </div>
               <div>
-                <p className="text-white font-semibold mb-2">
-                  Drop your {activeTab} here or
+                <p className="text-white font-medium mb-1.5">
+                  Drop your {activeTab} here or{" "}
+                  <label className="cursor-pointer">
+                    <span className="text-brand-400 hover:text-brand-300 underline underline-offset-2 transition-colors">
+                      browse files
+                    </span>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      className="hidden"
+                      accept={
+                        activeTab === "image"
+                          ? CONFIG.ALLOWED_IMAGE_TYPES.join(",")
+                          : CONFIG.ALLOWED_VIDEO_TYPES.join(",")
+                      }
+                      onChange={handleFileSelect}
+                      disabled={loading}
+                    />
+                  </label>
                 </p>
-                <label className="cursor-pointer">
-                  <span className="text-cyan-400 hover:text-cyan-300 underline">
-                    browse files
-                  </span>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    className="hidden"
-                    accept={
-                      activeTab === "image"
-                        ? CONFIG.ALLOWED_IMAGE_TYPES.join(",")
-                        : CONFIG.ALLOWED_VIDEO_TYPES.join(",")
-                    }
-                    onChange={handleFileSelect}
-                    disabled={loading}
-                  />
-                </label>
               </div>
-              <p className="text-sm text-slate-500">
+              <p className="text-xs text-slate-600 font-medium">
                 {activeTab === "image"
                   ? "Supported: JPG, PNG, JPEG, WEBP"
                   : "Supported: MP4, AVI, MOV"}
@@ -425,7 +448,7 @@ const PostEventService = memo(() => {
           {activeTab === "image" ? (
             <div>
               <label className="block text-sm font-medium text-slate-300 mb-2">
-                User ID *
+                User ID <span className="text-brand-400">*</span>
               </label>
               <input
                 type="text"
@@ -441,14 +464,13 @@ const PostEventService = memo(() => {
                 }}
                 placeholder="Enter user ID"
                 disabled={loading}
-                className={`w-full px-4 py-3 bg-slate-900/50 border rounded-lg text-white placeholder-slate-500 focus:outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
-                  validationErrors.userId
-                    ? "border-red-500 focus:border-red-500"
-                    : "border-slate-700 focus:border-cyan-500"
-                }`}
+                className={`input-field ${validationErrors.userId
+                    ? "!border-red-500/40 focus:!border-red-500/60"
+                    : ""
+                  }`}
               />
               {validationErrors.userId && (
-                <p className="mt-1 text-xs text-red-400 flex items-center gap-1">
+                <p className="mt-1.5 text-xs text-red-400 flex items-center gap-1.5">
                   <AlertTriangle className="w-3 h-3" />
                   {validationErrors.userId}
                 </p>
@@ -457,7 +479,7 @@ const PostEventService = memo(() => {
           ) : (
             <div>
               <label className="block text-sm font-medium text-slate-300 mb-2">
-                Camera ID *
+                Camera ID <span className="text-brand-400">*</span>
               </label>
               <input
                 type="text"
@@ -473,14 +495,13 @@ const PostEventService = memo(() => {
                 }}
                 placeholder="Enter camera ID"
                 disabled={loading}
-                className={`w-full px-4 py-3 bg-slate-900/50 border rounded-lg text-white placeholder-slate-500 focus:outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
-                  validationErrors.cameraId
-                    ? "border-red-500 focus:border-red-500"
-                    : "border-slate-700 focus:border-cyan-500"
-                }`}
+                className={`input-field ${validationErrors.cameraId
+                    ? "!border-red-500/40 focus:!border-red-500/60"
+                    : ""
+                  }`}
               />
               {validationErrors.cameraId && (
-                <p className="mt-1 text-xs text-red-400 flex items-center gap-1">
+                <p className="mt-1.5 text-xs text-red-400 flex items-center gap-1.5">
                   <AlertTriangle className="w-3 h-3" />
                   {validationErrors.cameraId}
                 </p>
@@ -493,11 +514,15 @@ const PostEventService = memo(() => {
         <button
           onClick={handleUpload}
           disabled={loading || !selectedFile}
-          className={`w-full mt-6 px-6 py-4 rounded-lg font-semibold flex items-center justify-center gap-2 transition-all duration-300 ${
-            loading || !selectedFile
-              ? "bg-slate-700 text-slate-500 cursor-not-allowed"
-              : "bg-gradient-to-r from-blue-600 to-cyan-600 text-white hover:shadow-xl hover:scale-[1.02]"
-          }`}
+          className={`w-full mt-6 px-6 py-4 rounded-xl font-semibold flex items-center justify-center gap-2.5 transition-all duration-200 ${loading || !selectedFile
+              ? "bg-slate-800/50 text-slate-500 cursor-not-allowed"
+              : "btn-primary text-white"
+            }`}
+          style={
+            !loading && selectedFile
+              ? {}
+              : { border: '1px solid rgba(59, 108, 247, 0.06)' }
+          }
         >
           {loading ? (
             <>
@@ -514,15 +539,18 @@ const PostEventService = memo(() => {
 
         {/* Upload Progress Bar */}
         {loading && uploadPercentage > 0 && uploadPercentage < 100 && (
-          <div className="mt-4">
-            <div className="flex justify-between text-sm text-slate-400 mb-2">
-              <span>Uploading...</span>
-              <span>{uploadPercentage}%</span>
+          <div className="mt-5">
+            <div className="flex justify-between text-xs text-slate-400 mb-2">
+              <span className="font-medium">Uploading...</span>
+              <span className="font-mono text-brand-400">{uploadPercentage}%</span>
             </div>
-            <div className="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
+            <div className="w-full rounded-full h-1.5 overflow-hidden" style={{ background: 'rgba(59, 108, 247, 0.08)' }}>
               <div
-                className="h-full bg-gradient-to-r from-cyan-500 to-blue-600 transition-all duration-300"
-                style={{ width: `${uploadPercentage}%` }}
+                className="h-full rounded-full transition-all duration-300"
+                style={{
+                  width: `${uploadPercentage}%`,
+                  background: 'linear-gradient(90deg, #3b6cf7, #5c92ff)',
+                }}
               />
             </div>
           </div>
@@ -530,11 +558,11 @@ const PostEventService = memo(() => {
 
         {/* Error Message */}
         {error && (
-          <div className="mt-6 p-4 bg-red-500/10 border border-red-500/50 rounded-lg flex items-start gap-3">
-            <XCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
+          <div className="mt-6 p-4 rounded-xl flex items-start gap-3" style={{ background: 'rgba(239, 68, 68, 0.06)', border: '1px solid rgba(239, 68, 68, 0.15)' }}>
+            <XCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
             <div>
-              <p className="font-semibold text-red-400">Error</p>
-              <p className="text-sm text-red-300">{error}</p>
+              <p className="font-semibold text-red-400 text-sm">Error</p>
+              <p className="text-sm text-red-300/80 mt-0.5">{error}</p>
             </div>
           </div>
         )}
@@ -544,12 +572,12 @@ const PostEventService = memo(() => {
           <>
             {/* Image Processing Results */}
             {activeTab === "image" && result.data?.videoSegments !== undefined && (
-              <div className="mt-6 p-4 bg-green-500/10 border border-green-500/50 rounded-lg">
+              <div className="mt-6 p-5 rounded-xl" style={{ background: 'rgba(34, 197, 94, 0.06)', border: '1px solid rgba(34, 197, 94, 0.15)' }}>
                 <div className="flex items-start gap-3 mb-4">
-                  <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0 mt-0.5" />
+                  <CheckCircle className="w-5 h-5 text-green-400 flex-shrink-0 mt-0.5" />
                   <div className="flex-1">
-                    <p className="font-semibold text-green-400">Success!</p>
-                    <p className="text-sm text-green-300">{result.message}</p>
+                    <p className="font-semibold text-green-400 text-sm">Success!</p>
+                    <p className="text-sm text-green-300/80 mt-0.5">{result.message}</p>
                   </div>
                 </div>
                 <div className="mt-4 space-y-3">
@@ -557,11 +585,11 @@ const PostEventService = memo(() => {
                     Video Segments Found: {result.data.videoSegments.length}
                   </h4>
                   {result.data.videoSegments.length === 0 ? (
-                    <div className="p-4 bg-yellow-500/10 border border-yellow-500/30 rounded-lg flex items-start gap-3">
+                    <div className="p-4 rounded-xl flex items-start gap-3" style={{ background: 'rgba(245, 158, 11, 0.06)', border: '1px solid rgba(245, 158, 11, 0.15)' }}>
                       <AlertTriangle className="w-5 h-5 text-yellow-500 flex-shrink-0 mt-0.5" />
                       <div>
-                        <p className="font-semibold text-yellow-400">No Matches Found</p>
-                        <p className="text-sm text-yellow-300">
+                        <p className="font-semibold text-yellow-400 text-sm">No Matches Found</p>
+                        <p className="text-sm text-yellow-300/70 mt-0.5">
                           No video segments were found matching this image. The image may not appear in any recorded videos, or the videos may not have been processed yet.
                         </p>
                       </div>
@@ -571,32 +599,22 @@ const PostEventService = memo(() => {
                       {result.data.videoSegments.map((segment, index) => (
                         <div
                           key={`${segment.startTime}-${index}`}
-                          className="p-3 bg-slate-900/50 border border-slate-700 rounded-lg"
+                          className="p-3.5 rounded-xl transition-all duration-200 hover:border-brand-500/15"
+                          style={{ background: 'rgba(15, 23, 42, 0.5)', border: '1px solid rgba(59, 108, 247, 0.06)' }}
                         >
                           <div className="flex items-center justify-between mb-2">
-                            <span className="text-xs font-mono text-cyan-400">
+                            <span className="text-xs font-mono font-semibold text-brand-400">
                               Segment {index + 1}
                             </span>
-                            <span className="text-xs text-slate-400">
-                              {(() => { const f = (t) => { const h = Math.floor(t/3600); const m = Math.floor((t%3600)/60); const s = Math.floor(t%60); return `${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`; }; return `${f(segment.startTime)} - ${f(segment.endTime)}`; })()}
+                            <span className="text-xs text-slate-500 font-mono">
+                              {(() => { const f = (t) => { const h = Math.floor(t / 3600); const m = Math.floor((t % 3600) / 60); const s = Math.floor(t % 60); return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`; }; return `${f(segment.startTime)} - ${f(segment.endTime)}`; })()}
                             </span>
                           </div>
-                          {/* {segment.s3Url && (
-                            <a
-                              href={segment.s3Url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-xs text-cyan-400 hover:text-cyan-300 underline flex items-center gap-1"
-                            >
-                              <Video className="w-3 h-3" />
-                              View Video Segment
-                            </a>
-                          )} */}
 
                           {segment.s3Url && segment.boxes?.length > 0 && (
                             <button
                               onClick={() => openVideoModal(segment, index)}
-                              className="w-full mt-2 px-4 py-3 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white rounded-lg font-medium transition-all duration-200 flex items-center justify-center gap-2 group"
+                              className="w-full mt-2 btn-primary py-2.5 rounded-lg text-sm flex items-center justify-center gap-2 group"
                             >
                               <Video className="w-4 h-4 group-hover:scale-110 transition-transform" />
                               <span>Watch Video with Detections</span>
@@ -612,32 +630,32 @@ const PostEventService = memo(() => {
 
             {/* Video Processing Results */}
             {activeTab === "video" && jobId && (
-              <div className="mt-6 p-4 bg-green-500/10 border border-green-500/50 rounded-lg">
+              <div className="mt-6 p-5 rounded-xl" style={{ background: 'rgba(34, 197, 94, 0.06)', border: '1px solid rgba(34, 197, 94, 0.15)' }}>
                 <div className="flex items-start gap-3 mb-4">
-                  <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0 mt-0.5" />
+                  <CheckCircle className="w-5 h-5 text-green-400 flex-shrink-0 mt-0.5" />
                   <div className="flex-1">
-                    <p className="font-semibold text-green-400">Video Uploaded Successfully!</p>
-                    <p className="text-sm text-green-300">{result.message}</p>
+                    <p className="font-semibold text-green-400 text-sm">Video Uploaded Successfully!</p>
+                    <p className="text-sm text-green-300/80 mt-0.5">{result.message}</p>
                   </div>
                 </div>
                 <div className="space-y-3">
-                  <div className="p-3 bg-blue-500/10 border border-blue-500/30 rounded-lg">
+                  <div className="p-3.5 rounded-xl" style={{ background: 'rgba(59, 108, 247, 0.06)', border: '1px solid rgba(59, 108, 247, 0.1)' }}>
                     <p className="text-sm text-slate-300">
-                      <span className="font-semibold text-blue-400">Job ID:</span>{" "}
-                      <span className="font-mono text-cyan-400">{jobId}</span>
+                      <span className="font-semibold text-brand-400">Job ID:</span>{" "}
+                      <span className="font-mono text-brand-300">{jobId}</span>
                     </p>
                     <p className="text-sm text-slate-300 mt-1">
-                      <span className="font-semibold text-blue-400">Status:</span>{" "}
-                      <span className="text-yellow-400 font-semibold">
+                      <span className="font-semibold text-brand-400">Status:</span>{" "}
+                      <span className="text-amber-400 font-semibold">
                         {jobStatus}
                       </span>
                     </p>
                   </div>
-                  <div className="p-3 bg-cyan-500/10 border border-cyan-500/30 rounded-lg flex items-start gap-2">
-                    <Activity className="w-4 h-4 text-cyan-400 flex-shrink-0 mt-0.5" />
-                    <p className="text-sm text-cyan-300">
+                  <div className="p-3.5 rounded-xl flex items-start gap-2.5" style={{ background: 'rgba(59, 108, 247, 0.04)', border: '1px solid rgba(59, 108, 247, 0.08)' }}>
+                    <Activity className="w-4 h-4 text-brand-400 flex-shrink-0 mt-0.5" />
+                    <p className="text-sm text-slate-400">
                       Your video is being processed. Check the{" "}
-                      <span className="font-semibold text-cyan-400">Processing Status</span>{" "}
+                      <span className="font-semibold text-brand-400">Processing Status</span>{" "}
                       page to monitor progress and view results when complete.
                     </p>
                   </div>

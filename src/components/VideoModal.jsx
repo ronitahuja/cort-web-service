@@ -24,7 +24,6 @@ export default function VideoModal({ isOpen, onClose, onReopen, segment, segment
     };
   }, [isOpen, onClose]);
 
-  // Track PiP state globally via enterpictureinpicture on any video
   useEffect(() => {
     const onEnterPiP = () => setIsPiPActive(true);
     const onLeavePiP = () => setIsPiPActive(false);
@@ -38,45 +37,56 @@ export default function VideoModal({ isOpen, onClose, onReopen, segment, segment
 
   const handleLeavePiP = useCallback(() => {
     setIsPiPActive(false);
-    // Re-open the modal when user exits PiP
     if (onReopen) onReopen();
   }, [onReopen]);
 
-  // Keep mounted if PiP is active (even if modal is "closed"), so the video element stays alive
   const shouldMount = isOpen || isPiPActive;
   if (!shouldMount || !segment) return null;
 
-  // When modal is "closed" but PiP is active, hide the modal UI but keep video mounted
   const isVisible = isOpen;
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm transition-opacity duration-200 ${isVisible ? "opacity-100" : "opacity-0 pointer-events-none"}`}
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md transition-opacity duration-200 ${isVisible ? "opacity-100" : "opacity-0 pointer-events-none"}`}
       onClick={onClose}
     >
       <div
-        className={`relative bg-slate-900 rounded-xl border border-white/10 shadow-2xl w-full transition-transform duration-200 ${isVisible ? "scale-100" : "scale-95"}`}
-        style={{ maxWidth: "500px" }}
+        className={`relative w-full transition-all duration-200 animate-scale-in ${isVisible ? "scale-100" : "scale-95"}`}
+        style={{
+          maxWidth: "500px",
+          background: 'linear-gradient(135deg, rgba(12, 16, 31, 0.98), rgba(15, 23, 42, 0.98))',
+          border: '1px solid rgba(59, 108, 247, 0.1)',
+          borderRadius: '1rem',
+          boxShadow: '0 25px 80px rgba(0, 0, 0, 0.5), 0 0 40px rgba(59, 108, 247, 0.05)',
+          overflow: 'hidden',
+        }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 bg-slate-800 border-b border-white/10">
+        <div className="flex items-center justify-between px-4 py-3" style={{ background: 'rgba(15, 23, 42, 0.6)', borderBottom: '1px solid rgba(59, 108, 247, 0.06)' }}>
           <div>
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
               Segment {segmentIndex}
             </h3>
-            <div className="flex items-center gap-3 text-xs text-slate-400 mt-0.5">
-              <span className="flex items-center gap-1">
-                <div className="w-1.5 h-1.5 bg-cyan-500 rounded-full animate-pulse" />
-                {formatTime(segment.startTime)} – {formatTime(segment.endTime)}
+            <div className="flex items-center gap-3 text-xs text-slate-500 mt-0.5">
+              <span className="flex items-center gap-1.5">
+                <div className="w-1.5 h-1.5 bg-brand-500 rounded-full animate-pulse" />
+                <span className="font-mono">{formatTime(segment.startTime)} – {formatTime(segment.endTime)}</span>
               </span>
             </div>
           </div>
-          <div className="flex items-center gap-1">
-            <button onClick={() => window.open(segment.s3Url, "_blank")} className="p-1.5 hover:bg-white/10 text-slate-400 hover:text-white rounded transition-all" title="Open in new tab">
+          <div className="flex items-center gap-0.5">
+            <button
+              onClick={() => window.open(segment.s3Url, "_blank")}
+              className="p-1.5 hover:bg-white/5 text-slate-500 hover:text-white rounded-lg transition-all"
+              title="Open in new tab"
+            >
               <ExternalLink className="w-4 h-4" />
             </button>
-            <button onClick={onClose} className="p-1.5 hover:bg-white/10 text-slate-400 hover:text-white rounded transition-all">
+            <button
+              onClick={onClose}
+              className="p-1.5 hover:bg-white/5 text-slate-500 hover:text-white rounded-lg transition-all"
+            >
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -98,9 +108,10 @@ export default function VideoModal({ isOpen, onClose, onReopen, segment, segment
 
         {/* Footer */}
         {segment.boxes?.length > 0 && (
-          <div className="px-4 py-2 bg-slate-800 border-t border-white/10 flex items-center justify-between text-xs">
-            <div className="flex items-center gap-1.5 text-slate-500">
-              <kbd className="px-1.5 py-0.5 bg-slate-700 rounded">Esc</kbd> Close
+          <div className="px-4 py-2 flex items-center justify-between text-xs" style={{ background: 'rgba(15, 23, 42, 0.6)', borderTop: '1px solid rgba(59, 108, 247, 0.06)' }}>
+            <div className="flex items-center gap-1.5 text-slate-600">
+              <kbd className="px-1.5 py-0.5 rounded text-[10px] font-mono" style={{ background: 'rgba(59, 108, 247, 0.06)', border: '1px solid rgba(59, 108, 247, 0.08)' }}>Esc</kbd>
+              <span>Close</span>
             </div>
           </div>
         )}
